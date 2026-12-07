@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study World CRM</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%230f6e8c%22/%3E%3Ctext x=%2216%22 y=%2221%22 font-size=%2213%22 font-family=%22Arial%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22%3ESW%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Study World">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: calm back-office tool. IDEA: a student file with a ledger inside.
+   PICTURE: the working list itself. COLOUR: white/slate, deep teal accent, amber for reminders.
+   TYPE: Inter. LAYOUT: sidebar + content on desktop, top bar + bottom tabs on phone. */
+:root{color-scheme:light dark;--bg:light-dark(#f8fafc,#0b1220);--card:light-dark(#fff,#111a2b);--ink:light-dark(#0f172a,#e5e9f0);--mut:light-dark(#475569,#9aa6b8);--line:light-dark(#e2e8f0,#22304a);--soft:light-dark(#f1f5f9,#18233a);--ac:#0f6e8c;--ac2:light-dark(#0b5268,#5cc3e0);--side:#0f172a;--warn:light-dark(#b45309,#f0a54a);--bad:light-dark(#b91c1c,#f17b7b);--good:light-dark(#15803d,#5fd38b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--ac2);text-decoration:none;cursor:pointer}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:flex;min-height:100vh}
+.side{flex:0 0 236px;background:var(--side);color:#cbd5e1;padding:20px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh}
+.logo{display:flex;align-items:center;gap:10px;padding:0 6px;color:#fff;font-weight:700;font-size:17px}
+.mark{width:34px;height:34px;border-radius:8px;background:var(--ac);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+.lbl{font-size:11px;letter-spacing:.05em;color:#94a3b8;font-weight:600;padding:0 6px 6px}
+.seg{display:flex;gap:4px;background:#1e293b;padding:4px;border-radius:8px}
+.seg button{flex:1;border:0;background:none;color:#cbd5e1;padding:8px 0;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--ac);color:#fff}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:8px;color:#cbd5e1;font-size:14px;min-height:44px}
+.nav a:hover{color:#fff}.nav a.on{background:#1e293b;color:#fff}
+.badge{background:#d97706;color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 8px}
+.who{margin-top:auto;border-top:1px solid #1e293b;padding:14px 6px 0;font-size:13px;color:#e2e8f0}
+.mtop,.mnav{display:none}
+main{flex:1;padding:28px 32px 60px;max-width:1240px}
+@media(max-width:760px){.side{display:none}main{padding:14px 14px 96px}
+.mtop{display:flex;flex-direction:column;gap:10px;position:sticky;top:0;z-index:5;background:var(--side);padding:12px 14px}
+.mtop .row{display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:700}
+.mnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.mnav a{flex:1;text-align:center;min-height:58px;display:flex;flex-direction:column;justify-content:center;font-size:12px;font-weight:600;color:var(--mut)}
+.mnav a.on{color:var(--ac2)}}
+</style>
+<div class="app">
+  <aside class="side">
+    <div class="logo"><span class="mark">SW</span>Study World</div>
+    <div><div class="lbl">BUSINESS</div><div class="seg" id="seg1"><button data-b="onshore" class="on">Onshore</button><button data-b="offshore">Offshore</button></div></div>
+    <nav class="nav" id="nav1"></nav>
+    <div class="who"><div id="who1">Loading…</div><a id="out1" style="color:#94a3b8;font-size:13px;display:none">Sign out</a></div>
+  </aside>
+  <div style="flex:1;display:flex;flex-direction:column">
+    <div class="mtop"><div class="row"><span style="display:flex;gap:8px;align-items:center"><span class="mark">SW</span>Study World</span><span style="display:flex;gap:10px;align-items:center"><span id="who2" style="font-size:12px;font-weight:500;color:#cbd5e1"></span><a id="out2" style="color:#94a3b8;font-size:12px;font-weight:500;display:none">Sign out</a></span></div><div class="seg" id="seg2"><button data-b="onshore" class="on">Onshore</button><button data-b="offshore">Offshore</button></div></div>
+    <main id="view"><p style="color:var(--mut)">Loading your data…</p></main>
+  </div>
+</div>
+<nav class="mnav" id="nav2"></nav>
+<div id="modal"></div>
+
+<style>
+h1{margin:0;font-size:26px;line-height:1.15;font-weight:700}
+h2{margin:0;font-size:16px}
+.sub{font-size:13px;color:var(--mut);font-weight:500}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.pad{padding:18px 20px}
+.stackv{display:flex;flex-direction:column;gap:16px}
+.rowf{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--ac);color:#fff;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#0b5268}.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}.btn.ghost:hover{background:var(--soft)}
+.btn.danger{background:none;color:var(--bad);border:1px solid var(--line)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+.chip{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.in{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+textarea.in{padding:10px 12px;min-height:84px}
+.in:focus,.btn:focus-visible,.chip:focus-visible,a:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--mut);flex:1 1 220px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.s0{background:light-dark(#f1f5f9,#253047);color:light-dark(#475569,#c4ccd8)}.s1{background:light-dark(#dbeafe,#1c3360);color:light-dark(#1e40af,#a9c6ff)}.s2{background:light-dark(#fef3c7,#4a3510);color:light-dark(#92400e,#f6c97a)}.s3{background:light-dark(#dcfce7,#143c25);color:light-dark(#166534,#8fe0ad)}.s4{background:light-dark(#ccfbf1,#0f3b38);color:light-dark(#115e59,#87e3d6)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}td.nw{white-space:nowrap}
+tr.tot td{font-weight:700;border-bottom:0}
+.scroll{overflow-x:auto}
+.empty{padding:34px 20px;text-align:center;color:var(--mut)}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px 20px}
+.kv div span{display:block;font-size:12px;color:var(--mut);font-weight:600}.kv div b{font-size:15px;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.tile{padding:14px 16px}.tile span{font-size:12px;color:var(--mut);font-weight:600}.tile b{display:block;font-size:clamp(19px,2.4vw,24px);margin-top:2px;white-space:nowrap}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:4px 0 18px;overflow-x:auto}
+.tabs a{padding:12px 2px;font-size:14px;font-weight:600;color:var(--mut);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs a.on{color:var(--ac2);border-color:var(--ac2)}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.steps div{font-size:12px;font-weight:600;color:var(--mut)}.steps i{display:block;height:6px;border-radius:3px;background:var(--line);margin-bottom:8px}.steps .d i{background:var(--ac)}
+.task{display:flex;align-items:center;gap:12px;padding:13px 18px;border-top:1px solid var(--line)}
+.task input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac);flex:none}
+.note{font-size:13px;color:var(--mut)}
+.ok{background:light-dark(#dcfce7,#143c25);color:light-dark(#166534,#8fe0ad);border-radius:8px;padding:11px 14px;font-size:13px;font-weight:500}
+.warn{background:light-dark(#fef3c7,#4a3510);color:light-dark(#92400e,#f6c97a);border-radius:8px;padding:11px 14px;font-size:13px;font-weight:500}
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:20;display:grid;place-items:center;padding:16px}
+.dlg{background:var(--card);border-radius:14px;width:min(640px,100%);max-height:92vh;overflow:auto;padding:22px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.ctry{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.code{width:40px;height:40px;border-radius:10px;background:light-dark(#e0f2fe,#12324a);color:light-dark(#075985,#9fd8f5);font-weight:700;display:grid;place-items:center}
+@media(max-width:600px){h1{font-size:22px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:10em;text-align:start;white-space:normal}.stack tr.tot td:first-child::before{content:''}.stack td::before{content:attr(data-l);float:inline-start;width:9.5em;margin-inline-start:-10em;color:var(--mut);font-size:12px;font-weight:600}.stack td:empty{display:none}.stack td.n{text-align:start}.steps{grid-template-columns:repeat(5,minmax(0,1fr))}.steps div{font-size:10px}}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t&&t.rows[0]&&t.rows[0].cells[i]?t.rows[0].cells[i].textContent:'')}}).observe(document,{childList:true,subtree:true});
+{
+const STATUSES=['Offer pending','Offer received','CoE / VoE requested','CoE / VoE received','Visa granted'];
+const DEF_COUNTRIES=[{name:'Australia',code:'AU'},{name:'New Zealand',code:'NZ'},{name:'United Kingdom',code:'UK'},{name:'Europe',code:'EU'}];
+const VIEWS=['students','new','student','accounts','tasks','countries'];
+const S={students:{},tasks:{},accounts:{},settings:{},me:'Owner',loaded:false,err:'',business:'onshore',view:'students',sel:null,tab:'overview',filter:'All',q:'',tf:'All',editId:null,pending:false};
+let db=null;
+
+/* ---------- helpers ---------- */
+function h(tag,props,...kids){const e=document.createElement(tag);if(props)for(const k in props){const v=props[k];if(v==null||v===false)continue;if(k.startsWith('on')&&typeof v==='function')e.addEventListener(k.slice(2).toLowerCase(),v);else if(k==='class')e.className=v;else if(k==='style')e.style.cssText=v;else if(k==='value'||k==='checked'||k==='selected')e[k]=v;else e.setAttribute(k,v===true?'':v)}
+for(const c of kids.flat(9)){if(c==null||c===false)continue;e.append(c instanceof Node?c:document.createTextNode(String(c)))}return e}
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const nowLocal=()=>{const d=new Date();return today()+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fdate(s){if(!s)return '';const m=/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(s);if(!m)return s;let r=(+m[3])+' '+MON[m[2]-1]+' '+m[1];if(m[4]){let hh=+m[4];const ap=hh>=12?'pm':'am';hh=hh%12||12;r+=', '+hh+':'+m[5]+' '+ap}return r}
+const num=v=>{const n=parseFloat(String(v??'').replace(/[$,\s]/g,''));return isFinite(n)?n:0};
+const fiso=t=>{const d=new Date(t);if(isNaN(d))return '';return fdate(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes()))};
+const money=n=>(n<0?'-$':'$')+Math.round(Math.abs(n)).toLocaleString('en-AU');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const stIdx=s=>STATUSES.indexOf(s);
+const unlocked=s=>stIdx(s.status)>=3;
+const initials=n=>(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
+const queues={};
+function write(path,fn){const run=()=>fn(db.doc(path)).catch(e=>{toast(e&&e.code==='quota_exceeded'?'Storage is full: delete old records.':'Could not save. Check your connection and try again.');console.error(e)});queues[path]=(queues[path]||Promise.resolve()).then(run,run);return queues[path]}
+function toast(msg){const t=h('div',{style:'position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;z-index:30;font-size:14px'},msg);document.body.append(t);setTimeout(()=>t.remove(),3500)}
+function go(v,sel){S.view=v;if(sel!==undefined)S.sel=sel;if(v!=='student')S.tab='overview';const hv=v==='student'?'students':v;if(location.hash.slice(1)!==hv)history.replaceState(null,'','#'+hv);render(true);scrollTo(0,0)}
+function confirmBox(text,okText,fn){const close=()=>{m.innerHTML=''};const m=document.getElementById('modal');m.innerHTML='';m.append(h('div',{class:'ov',onclick:e=>{if(e.target.classList.contains('ov'))close()}},h('div',{class:'dlg',style:'width:min(420px,100%)'},h('p',{style:'margin:0 0 18px'},text),h('div',{class:'rowf',style:'justify-content:flex-end'},h('button',{class:'btn ghost',onclick:close},'Cancel'),h('button',{class:'btn',style:'background:#b91c1c',onclick:()=>{close();fn()}},okText)))))}
+function modal(title,body,onSave,saveText){const m=document.getElementById('modal');const close=()=>{m.innerHTML=''};const form=h('form',{class:'dlg stackv',onsubmit:e=>{e.preventDefault();if(onSave(form)!==false)close()}},h('h2',{style:'font-size:18px'},title),body,h('div',{class:'rowf',style:'justify-content:flex-end'},h('button',{type:'button',class:'btn ghost',onclick:close},'Cancel'),h('button',{class:'btn'},saveText||'Save')));m.innerHTML='';m.append(h('div',{class:'ov',onclick:e=>{if(e.target.classList.contains('ov'))close()}},form));const f=form.querySelector('input,select,textarea');if(f)f.focus()}
+const fv=(form,n)=>{const el=form.elements[n];return el?(el.type==='checkbox'?el.checked:el.value.trim()):''};
+function statusPill(s){return h('span',{class:'pill s'+Math.max(0,stIdx(s))},s||'—')}
+
+/* ---------- accounts maths ---------- */
+function calc(acc){const d=acc.deal||{};const nt=num(d.tuition)-num(d.tuitionSch),nm=num(d.material)-num(d.materialSch);const eff=num(d.commPct)/100*(d.gst?1.1:1);
+const toCollege=(nt-num(d.bonus))*(1-eff)+nm;const pays=acc.pays||[];let rec=0,paid=0,cash=0,bank=0;
+for(const p of pays){const r=num(p.received);rec+=r;paid+=num(p.paidCollege);if(p.mode==='Cash')cash+=r;else if(p.mode==='Bank')bank+=r}
+const client=num(d.clientRate);return{netCollege:nt+nm,eff,toCollege,rec,paid,cash,bank,client,pendStu:client-rec,pendCol:toCollege-paid,profit:client-toCollege-num(d.referral)}}
+function netDue(p,acc){if(p.invoice===''||p.invoice==null)return null;const d=acc.deal||{};const eff=num(d.commPct)/100*(d.gst?1.1:1);return (num(p.invoice)-num(p.material)-num(p.bonus))*(1-eff)+num(p.material)}
+
+/* ---------- reminders ---------- */
+function myDue(){const end=today()+'T23:59';return Object.values(S.tasks).filter(t=>!t.done&&t.due&&t.due<=end&&(t.who===S.me||t.who==='Both')).length}
+
+/* ---------- shell ---------- */
+function shell(){const due=myDue();const items=[['students','Students',Object.values(S.students).length||''],['accounts','Accounts',''],['tasks','Tasks & Reminders',due],['countries','Countries','']];
+const n1=document.getElementById('nav1');n1.innerHTML='';for(const [v,l,c] of items){n1.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l,c?(v==='tasks'?h('span',{class:'badge'},c):h('span',{style:'font-size:12px;color:#94a3b8'},c)):null))}
+const n2=document.getElementById('nav2');n2.innerHTML='';for(const [v,l] of [['students','Students'],['accounts','Accounts'],['tasks','Tasks'+(due?' ('+due+')':'')],['countries','Countries']])n2.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l));
+for(const id of ['seg1','seg2'])for(const b of document.getElementById(id).children)b.classList.toggle('on',b.dataset.b===S.business);
+document.getElementById('who1').textContent='Signed in as '+S.me;document.getElementById('who2').textContent=S.me}
+for(const id of ['seg1','seg2'])document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.business=b.dataset.b;go(b.dataset.b==='offshore'?'countries':'students')});
+
+function render(force){const v=document.getElementById('view');const a=document.activeElement;
+if(!force&&a&&v.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){S.pending=true;return}
+if(!force&&S.view==='new')return; S.pending=false;shell();
+if(!db){return}
+if(!S.loaded&&!S.err){v.innerHTML='';v.append(h('div',{class:'card empty'},'Loading your data…'));return}
+v.innerHTML='';if(S.err)v.append(h('div',{class:'warn',style:'margin-bottom:14px'},S.err));
+({students:vStudents,new:vForm,student:vStudent,accounts:vAccounts,tasks:vTasks,countries:vCountries}[S.view]||vStudents)(v)}
+document.getElementById('view').addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)render()},0));
+
+/* ---------- students list ---------- */
+function vStudents(v){const all=Object.entries(S.students).map(([id,s])=>({id,...s})).sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));
+v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Onshore · Australia'),h('h1',null,'Students')),h('div',{class:'rowf'},h('input',{class:'in',style:'width:260px',placeholder:'Search name, phone, college',value:S.q,'aria-label':'Search students',oninput:e=>{S.q=e.target.value;drawList()}}),h('button',{class:'btn',onclick:()=>{S.editId=null;go('new')}},'+ Add student'))));
+const due=myDue();if(due)v.append(h('div',{class:'warn',style:'margin-bottom:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap'},'You have '+due+' task'+(due>1?'s':'')+' due today or overdue.',h('a',{onclick:()=>go('tasks')},'Open tasks →')));
+const chips=h('div',{class:'chips'});v.append(chips);const box=h('div',{class:'card'});v.append(box);
+for(const f of ['All',...STATUSES]){const c=f==='All'?all.length:all.filter(s=>s.status===f).length;chips.append(h('button',{class:'chip'+(S.filter===f?' on':''),onclick:()=>{S.filter=f;render(true)}},f+' · '+c))}
+function drawList(){box.innerHTML='';const q=S.q.toLowerCase();const rows=all.filter(s=>(S.filter==='All'||s.status===S.filter)&&(!q||[s.name,s.phone,s.email,s.opt1College,s.opt2College,s.opt1Course].join(' ').toLowerCase().includes(q)));
+if(!rows.length){box.append(h('div',{class:'empty'},all.length?'No students match.':'No students yet. Add your first one with “+ Add student”.'));return}
+const tr=s=>h('tr',null,h('td',null,h('a',{style:'font-weight:600',onclick:()=>go('student',s.id)},s.name||'(no name)'),h('div',{class:'note'},s.email||'')),h('td',{class:'nw'},fdate(s.dob)),
+h('td',null,s.opt1College||'—',h('div',{class:'note'},s.opt1Course||'')),h('td',null,s.opt2College||'—',h('div',{class:'note'},s.opt2Course||'')),h('td',{style:'white-space:nowrap'},s.phone||''),h('td',null,statusPill(s.status)),h('td',null,s.visa||'—'),
+h('td',null,unlocked(s)?h('a',{style:'font-weight:600',onclick:()=>{S.tab='accounts';S.view='student';S.sel=s.id;render(true)}},'Open →'):h('span',{class:'note'},'After CoE/VoE')));
+box.append(h('div',{class:'scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,['Student','Date of birth','Option 1','Option 2','Phone','Status','Visa','Accounts'].map(x=>h('th',null,x)))),h('tbody',null,rows.map(tr)))))}
+drawList()}
+
+/* ---------- add / edit student ---------- */
+function vForm(v){const s=S.editId?S.students[S.editId]||{}:{};const cols=(S.settings.colleges||[]).slice().sort();
+const sel=(name,val)=>{const wrap=h('div',{style:'display:flex;flex-direction:column;gap:8px'});const opts=[...new Set([...cols,...(val?[val]:[])])];const sl=h('select',{class:'in',name},h('option',{value:''},'Select college / university'),opts.map(c=>h('option',{value:c,selected:c===val},c)),h('option',{value:'__new'},'+ Add new college…'));const nw=h('input',{class:'in',name:name+'New',placeholder:'New college / university name',style:'display:none'});sl.addEventListener('change',()=>{nw.style.display=sl.value==='__new'?'':'none';if(sl.value==='__new')nw.focus()});wrap.append(sl,nw);return wrap};
+let status=s.status||STATUSES[0],visa=s.visa||'N/A';
+const stBox=h('div',{class:'chips',role:'group','aria-label':'Status',style:'margin:0'});const viBox=h('div',{class:'chips',role:'group','aria-label':'Visa granted',style:'margin:0'});const msg=h('div');
+const drawOpts=()=>{stBox.innerHTML='';for(const x of STATUSES)stBox.append(h('button',{type:'button',class:'chip'+(x===status?' on':''),onclick:()=>{status=x;drawOpts()}},x));viBox.innerHTML='';for(const x of ['Yes','No','N/A'])viBox.append(h('button',{type:'button',class:'chip'+(x===visa?' on':''),onclick:()=>{visa=x;drawOpts()}},x));msg.innerHTML='';if(stIdx(status)>=3)msg.append(h('div',{class:'ok'},'CoE / VoE received: this student gets an Accounts page when you save.'))};drawOpts();
+const form=h('form',{class:'stackv',style:'max-width:960px',onsubmit:e=>{e.preventDefault();save()}},
+h('div',null,h('a',{onclick:()=>S.editId?go('student',S.editId):go('students')},'← Back'),h('h1',{style:'margin-top:6px'},S.editId?'Edit student':'Add onshore student')),
+h('section',{class:'card pad stackv'},h('h2',null,'Personal details'),h('div',{class:'rowf'},h('label',{class:'fld'},'Full name *',h('input',{class:'in',name:'name',required:true,value:s.name||''})),h('label',{class:'fld'},'Date of birth',h('input',{class:'in',type:'date',name:'dob',value:s.dob||''}))),
+h('div',{class:'rowf'},h('label',{class:'fld'},'Phone',h('input',{class:'in',type:'tel',name:'phone',value:s.phone||''})),h('label',{class:'fld'},'Email ID',h('input',{class:'in',type:'email',name:'email',value:s.email||''})))),
+h('section',{class:'card pad stackv'},h('h2',null,'Applications'),h('div',{class:'rowf',style:'align-items:flex-start'},h('label',{class:'fld'},'Option 1 – College / University',sel('opt1College',s.opt1College)),h('label',{class:'fld'},'Course applied',h('input',{class:'in',name:'opt1Course',value:s.opt1Course||''}))),
+h('div',{class:'rowf',style:'align-items:flex-start'},h('label',{class:'fld'},'Option 2 – College / University',sel('opt2College',s.opt2College)),h('label',{class:'fld'},'Course applied',h('input',{class:'in',name:'opt2Course',value:s.opt2Course||''})))),
+h('section',{class:'card pad stackv'},h('h2',null,'Status'),stBox,h('div',{class:'rowf',style:'align-items:center'},h('div',{class:'fld',style:'flex:0 1 auto'},'Visa granted (if applicable)',viBox),h('label',{class:'fld',style:'flex:0 1 200px'},'Assigned to',h('select',{class:'in',name:'assigned'},['Owner','Renu'].map(x=>h('option',{selected:(s.assigned||S.me)===x},x))))),msg,
+h('label',{class:'fld'},'Notes',h('textarea',{class:'in',name:'notes'},s.notes||''))),
+h('div',{class:'rowf',style:'justify-content:space-between'},S.editId?h('button',{type:'button',class:'btn danger',onclick:()=>confirmBox('Delete '+(s.name||'this student')+' and their accounts? This cannot be undone.','Delete',()=>{const id=S.editId;write('students/'+id,r=>r.delete());write('accounts/'+id,r=>r.delete());go('students')})},'Delete student'):h('span'),
+h('div',{class:'rowf'},h('button',{type:'button',class:'btn ghost',onclick:()=>S.editId?go('student',S.editId):go('students')},'Cancel'),h('button',{class:'btn'},'Save student'))));
+v.append(form);
+function save(){const g=n=>fv(form,n);const col=n=>g(n)==='__new'?g(n+'New'):g(n);const o1=col('opt1College'),o2=col('opt2College');
+if(!g('name')){toast('Please enter the student’s name.');return}
+const newCols=[o1,o2].filter(c=>c&&!(S.settings.colleges||[]).includes(c));if(newCols.length){S.settings={...S.settings,colleges:[...(S.settings.colleges||[]),...newCols]};const st=S.settings;write('settings/main',r=>r.set(st))}
+const now=new Date().toISOString();const id=S.editId||uid();const old=S.students[id];
+const rec={name:g('name'),dob:g('dob'),phone:g('phone'),email:g('email'),opt1College:o1,opt1Course:g('opt1Course'),opt2College:o2,opt2Course:g('opt2Course'),status,visa,assigned:g('assigned'),notes:g('notes'),business:'onshore',createdAt:(old&&old.createdAt)||now,updatedAt:now};
+const log=((old&&old.log)||[]).slice(-29);if(!old)log.push({t:now,by:S.me,m:'added the student'});else if(old.status!==status)log.push({t:now,by:S.me,m:'changed status to '+status});else log.push({t:now,by:S.me,m:'updated details'});rec.log=log;
+S.students[id]=rec;write('students/'+id,r=>r.set(rec));S.editId=null;toast('Saved');go('student',id)}}
+
+/* ---------- student profile ---------- */
+function vStudent(v){const s=S.students[S.sel];if(!s){v.append(h('div',{class:'card empty'},'This student was deleted. ',h('a',{onclick:()=>go('students')},'Back to students')));return}
+const id=S.sel,open=unlocked(s),myTasks=Object.entries(S.tasks).filter(([,t])=>t.studentId===id);
+v.append(h('a',{onclick:()=>go('students')},'← Students'),h('div',{class:'top',style:'margin-top:8px'},h('div',{style:'display:flex;gap:14px;align-items:center'},h('div',{class:'code',style:'width:52px;height:52px;border-radius:50%;font-size:18px'},initials(s.name)),h('div',null,h('h1',{style:'font-size:24px'},s.name),h('div',{class:'sub',style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px'},'Onshore · Assigned to '+(s.assigned||'—'),statusPill(s.status)))),
+h('div',{class:'rowf'},h('button',{class:'btn ghost',onclick:()=>taskDialog({studentId:id})},'+ Reminder'),h('button',{class:'btn',onclick:()=>{S.editId=id;go('new')}},'Edit student'))));
+const st=stIdx(s.status);v.append(h('div',{class:'card pad'},h('div',{class:'steps'},STATUSES.map((x,i)=>h('div',{class:i<=st?'d':''},h('i'),x)))));
+const tab=(k,l)=>h('a',{class:S.tab===k?'on':'',onclick:()=>{S.tab=k;render(true)}},l);
+v.append(h('div',{class:'tabs'},tab('overview','Overview'),open?tab('accounts','Accounts'):h('a',{style:'opacity:.6',title:'Opens once CoE / VoE is received'},'Accounts (locked)'),tab('tasks','Tasks ('+myTasks.length+')')));
+if(S.tab==='accounts'&&open)return vAcc(v,id,s);
+if(S.tab==='tasks'){v.append(taskList(myTasks,true));return}
+const kv=(l,val,sub)=>h('div',null,h('span',null,l),h('b',null,val||'—'),sub?h('div',{class:'note'},sub):null);
+v.append(h('div',{style:'display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start'},h('section',{class:'card pad stackv',style:'flex:2 1 440px'},h('h2',null,'Student details'),h('div',{class:'kv'},kv('Date of birth',fdate(s.dob)),kv('Phone',s.phone),kv('Email ID',s.email),kv('Option 1 – College / Uni',s.opt1College,s.opt1Course),kv('Option 2 – College / Uni',s.opt2College,s.opt2Course),kv('Visa granted',s.visa)),
+h('div',{class:'kv',style:'grid-template-columns:1fr'},kv('Notes',s.notes)),!open?h('div',{class:'note'},'Accounts open when status reaches CoE / VoE received.'):null),
+h('section',{class:'card pad stackv',style:'flex:1 1 280px'},h('h2',null,'Activity'),(s.log||[]).slice().reverse().slice(0,8).map(l=>h('div',{style:'font-size:13px'},h('b',null,l.by),' '+l.m,h('div',{class:'note'},fiso(l.t)))))))}
+
+/* ---------- accounts for one student ---------- */
+const BASE=[['date','Date','date'],['inst','Instalment','text'],['invoice','College invoice','money'],['material','Material in invoice','money'],['bonus','Bonus claimed','money'],['_due','Net due to college','calc'],['received','Received from student','money'],['mode','Mode','mode'],['paidCollege','Paid to college','money'],['paidDate','Paid date','date'],['_us','To us','calc'],['remarks','Remarks','text']];
+function vAcc(v,id,s){const acc=S.accounts[id]||{deal:{},pays:[],cols:[]};const c=calc(acc);const d=acc.deal||{};const cols=acc.cols||[];
+const save=next=>{S.accounts[id]=next;write('accounts/'+id,r=>r.set(next));render(true)};
+const kv=(l,val)=>h('div',null,h('span',null,l),h('b',null,val));
+v.append(h('section',{class:'card pad stackv',style:'margin-bottom:16px'},h('div',{style:'display:flex;justify-content:space-between;align-items:center'},h('h2',null,'College rate & deal'),h('button',{class:'btn ghost sm',onclick:()=>dealDialog(acc,save)},d.tuition==null?'Set up':'Edit')),
+d.tuition==null?h('div',{class:'note'},'Enter the college rate, client rate and commission to start tracking this student’s money.'):h('div',{class:'kv'},kv('Tuition',money(num(d.tuition))),kv('Tuition scholarship',money(num(d.tuitionSch))),kv('Material',money(num(d.material))),kv('Material scholarship',money(num(d.materialSch))),kv('Net college rate',money(c.netCollege)),kv('Client rate (student pays)',money(c.client)),kv('Commission',num(d.commPct)+'%'+(d.gst?' + GST':'')),kv('College bonus',money(num(d.bonus))),kv('Agent',d.agent||'No'),kv('Referral bonus',money(num(d.referral))))));
+const tile=(l,val,col)=>h('div',{class:'card tile'},h('span',null,l),h('b',{style:col?'color:'+col:''},val));
+v.append(h('div',{class:'tiles',style:'margin-bottom:16px'},tile('Received from student',money(c.rec)),tile('Pending from student',money(c.pendStu),c.pendStu>0.5?'var(--warn)':''),tile('Total to college',money(c.toCollege)),tile('Paid to college',money(c.paid)),tile('Pending to college',money(c.pendCol),c.pendCol<-0.5?'var(--bad)':''),tile('Expected profit',money(c.profit),'var(--good)')));
+if(c.pendCol<-0.5)v.append(h('div',{class:'warn',style:'margin-bottom:16px'},'Paid to college is '+money(-c.pendCol)+' more than the total due. Check the invoices.'));
+const allCols=[...BASE.map(([k,l,t])=>({k,l,t})),...cols.map(x=>({k:'x_'+x.id,l:x.label,t:x.type,custom:x}))];
+const cell=(p,col)=>{if(col.k==='_due'){const n=netDue(p,acc);return n==null?'':money(n)}if(col.k==='_us')return money(num(p.received)-num(p.paidCollege));const val=col.custom?(p.x||{})[col.custom.id]:p[col.k];if(val===''||val==null)return '';if(col.t==='money')return money(num(val));if(col.t==='date')return fdate(val);return String(val)};
+const pays=(acc.pays||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+const isN=cl=>/money|calc/.test(cl.t)?'n':cl.t==='date'?'nw':'';
+const head=h('tr',null,allCols.map(cl=>h('th',{class:isN(cl)},cl.l)),h('th',null,''));
+const body=pays.map(p=>h('tr',null,allCols.map(cl=>h('td',{class:isN(cl)},cell(p,cl))),h('td',null,h('button',{class:'btn ghost sm',onclick:()=>payDialog(acc,p,allCols,save)},'Edit'))));
+const tot=h('tr',{class:'tot'},allCols.map((cl,i)=>h('td',{class:isN(cl)},i===0?'Total':cl.k==='received'?money(c.rec):cl.k==='paidCollege'?money(c.paid):cl.k==='_us'?money(c.rec-c.paid):'')),h('td'));
+const table=pays.length?h('div',{class:'scroll'},h('table',{class:'stack'},h('thead',null,head),h('tbody',null,body,tot))):h('div',{class:'empty'},'No payments yet. Add the first one with “+ Add payment”.');
+const bar=h('div',{class:'rowf',style:'justify-content:space-between;align-items:center;padding:14px 18px'},h('h2',null,'Payments'),h('div',{class:'rowf'},h('button',{class:'btn ghost sm',onclick:()=>colDialog(acc,save)},'Columns'),h('button',{class:'btn sm',onclick:()=>payDialog(acc,null,allCols,save)},'+ Add payment')));
+v.append(h('section',{class:'card'},bar,table,h('div',{class:'note',style:'padding:10px 18px 14px'},'Cash received '+money(c.cash)+' · Bank received '+money(c.bank))))}
+function dealDialog(acc,save){const d=acc.deal||{};const f=(n,l,t)=>h('label',{class:'fld'},l,h('input',{class:'in',name:n,type:t||'number',step:'any',inputmode:'decimal',value:d[n]??''}));
+modal('College rate & deal',h('div',{class:'stackv'},h('div',{class:'grid2'},f('tuition','Tuition'),f('tuitionSch','Tuition scholarship'),f('material','Material'),f('materialSch','Material scholarship'),f('clientRate','Client rate (student pays)'),f('commPct','Commission %'),f('bonus','College bonus'),f('referral','Referral bonus'),f('agent','Agent (name or No)','text')),h('label',{style:'display:flex;gap:10px;align-items:center;font-size:14px'},h('input',{type:'checkbox',name:'gst',checked:d.gst!==false,style:'width:20px;height:20px'}),'Add GST (10%) on commission'),h('div',{class:'note'},'Total to college = (tuition − scholarship − bonus) × (1 − commission) + net material.')),
+form=>{const nd={};for(const k of ['tuition','tuitionSch','material','materialSch','clientRate','commPct','bonus','referral'])nd[k]=num(fv(form,k));nd.agent=fv(form,'agent')||'No';nd.gst=fv(form,'gst');save({...acc,deal:nd})})}
+function payDialog(acc,p,allCols,save){p=p||{};const inp=col=>{const val=col.custom?(p.x||{})[col.custom.id]:p[col.k];if(col.t==='calc')return null;if(col.t==='mode')return h('label',{class:'fld'},col.l,h('select',{class:'in',name:col.k},['','Bank','Cash'].map(x=>h('option',{value:x,selected:(val||'')===x},x||'—'))));
+return h('label',{class:'fld'},col.l,h('input',{class:'in',name:col.k,type:col.t==='date'?'date':col.t==='money'||col.t==='number'?'number':'text',step:'any',value:val??(col.k==='date'&&!p.id?today():'')}))};
+const body=h('div',{class:'grid2'},allCols.map(inp));
+modal(p.id?'Edit payment':'Add payment',h('div',{class:'stackv'},body,p.id?h('button',{type:'button',class:'btn danger sm',style:'align-self:flex-start',onclick:()=>{document.getElementById('modal').innerHTML='';confirmBox('Delete this payment?','Delete',()=>save({...acc,pays:(acc.pays||[]).filter(x=>x.id!==p.id)}))}},'Delete payment'):null),form=>{
+const np={id:p.id||uid(),x:{}};for(const col of allCols){if(col.t==='calc')continue;let val=fv(form,col.k);if(col.t==='money'||col.t==='number')val=val===''?'':num(val);if(col.custom)np.x[col.custom.id]=val;else np[col.k]=val}
+const list=(acc.pays||[]).filter(x=>x.id!==np.id);list.push(np);save({...acc,pays:list})})}
+function colDialog(acc,save){let cols=(acc.cols||[]).map(x=>({...x}));const list=h('div',{class:'stackv'});
+const draw=()=>{list.innerHTML='';if(!cols.length)list.append(h('div',{class:'note'},'No extra columns yet.'));cols.forEach((c,i)=>list.append(h('div',{class:'rowf',style:'align-items:center'},h('input',{class:'in',style:'flex:2 1 160px','aria-label':'Column name',value:c.label,oninput:e=>{c.label=e.target.value}}),h('select',{class:'in',style:'flex:1 1 110px','aria-label':'Column type',onchange:e=>{c.type=e.target.value}},[['text','Text'],['money','Amount'],['date','Date']].map(([k,l])=>h('option',{value:k,selected:c.type===k},l))),h('button',{type:'button',class:'btn danger sm',onclick:()=>{cols.splice(i,1);draw()}},'Remove'))))};draw();
+modal('Payment columns',h('div',{class:'stackv'},h('div',{class:'note'},'The standard columns always show. Add your own below; removing one hides its values.'),list,h('button',{type:'button',class:'btn ghost sm',style:'align-self:flex-start',onclick:()=>{cols.push({id:uid(),label:'New column',type:'text'});draw()}},'+ Add column')),()=>{save({...acc,cols:cols.filter(c=>c.label.trim()).map(c=>({...c,label:c.label.trim()}))})})}
+
+/* ---------- accounts overview ---------- */
+function vAccounts(v){const rows=Object.entries(S.students).filter(([,s])=>unlocked(s)).map(([id,s])=>({id,s,c:calc(S.accounts[id]||{})})).sort((a,b)=>a.s.name.localeCompare(b.s.name));
+const T=rows.reduce((t,r)=>{for(const k of ['client','rec','pendStu','toCollege','paid','pendCol','profit','cash','bank'])t[k]+=r.c[k];return t},{client:0,rec:0,pendStu:0,toCollege:0,paid:0,pendCol:0,profit:0,cash:0,bank:0});
+v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Onshore · students with CoE / VoE received'),h('h1',null,'Accounts'))));
+const tile=(l,val,col)=>h('div',{class:'card tile'},h('span',null,l),h('b',{style:col?'color:'+col:''},val));
+v.append(h('div',{class:'tiles',style:'margin-bottom:16px'},tile('Received from students',money(T.rec)),tile('Pending from students',money(T.pendStu),'var(--warn)'),tile('Pending to colleges',money(T.pendCol)),tile('Expected profit',money(T.profit),'var(--good)'),tile('Cash / Bank received',money(T.cash)+' / '+money(T.bank))));
+if(!rows.length){v.append(h('div',{class:'card empty'},'No students have reached CoE / VoE received yet.'));return}
+const m=x=>h('td',{class:'n'},money(x));
+v.append(h('div',{class:'card scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,h('th',null,'Student'),h('th',null,'College'),['Client rate','Received','Pending from student','Total to college','Paid to college','Pending to college','Expected profit'].map(x=>h('th',{class:'n'},x)))),
+h('tbody',null,rows.map(r=>h('tr',null,h('td',null,h('a',{style:'font-weight:600',onclick:()=>{S.tab='accounts';S.sel=r.id;S.view='student';render(true)}},r.s.name)),h('td',null,r.s.opt1College||''),m(r.c.client),m(r.c.rec),m(r.c.pendStu),m(r.c.toCollege),m(r.c.paid),m(r.c.pendCol),m(r.c.profit))),
+h('tr',{class:'tot'},h('td',null,'Total'),h('td'),m(T.client),m(T.rec),m(T.pendStu),m(T.toCollege),m(T.paid),m(T.pendCol),m(T.profit))))))}
+
+/* ---------- tasks ---------- */
+function taskDialog(t){t=t||{};const studs=Object.entries(S.students).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+modal(t.id?'Edit task':'New task or reminder',h('div',{class:'stackv'},h('label',{class:'fld'},'Task',h('input',{class:'in',name:'title',required:true,value:t.title||''})),h('div',{class:'grid2'},
+h('label',{class:'fld'},'For',h('select',{class:'in',name:'who'},['Owner','Renu','Both'].map(x=>h('option',{selected:(t.who||(S.me==='Owner'?'Renu':'Owner'))===x},x)))),
+h('label',{class:'fld'},'Due',h('input',{class:'in',type:'datetime-local',name:'due',value:t.due||today()+'T10:00'})),
+h('label',{class:'fld'},'Student (optional)',h('select',{class:'in',name:'studentId'},h('option',{value:''},'—'),studs.map(([id,s])=>h('option',{value:id,selected:t.studentId===id},s.name))))),
+t.id?h('button',{type:'button',class:'btn danger sm',style:'align-self:flex-start',onclick:()=>{document.getElementById('modal').innerHTML='';confirmBox('Delete this task?','Delete',()=>{delete S.tasks[t.id];write('tasks/'+t.id,r=>r.delete());render(true)})}},'Delete task'):null),
+form=>{const id=t.id||uid();const rec={title:fv(form,'title'),who:fv(form,'who'),due:fv(form,'due'),studentId:fv(form,'studentId'),done:!!t.done,by:t.by||S.me,createdAt:t.createdAt||new Date().toISOString()};if(!rec.title)return false;S.tasks[id]=rec;write('tasks/'+id,r=>r.set(rec));render(true)},t.id?'Save':'Add task')}
+function taskList(entries,compact){const now=nowLocal(),end=today()+'T23:59';const box=h('div',{class:'stackv'});
+const groups=[['Overdue','var(--bad)',t=>!t.done&&t.due&&t.due<now],['Today','var(--warn)',t=>!t.done&&t.due&&t.due>=now&&t.due<=end],['Upcoming','var(--ink)',t=>!t.done&&(!t.due||t.due>end)],['Done','var(--mut)',t=>t.done]];
+const sorted=entries.slice().sort((a,b)=>(a[1].due||'9').localeCompare(b[1].due||'9'));let any=false;
+for(const [name,col,test] of groups){const items=sorted.filter(([,t])=>test(t));if(!items.length)continue;any=true;
+box.append(h('section',{class:'card',style:'overflow:hidden'},h('h2',{style:'padding:13px 18px;font-size:14px;color:'+col},name+' · '+items.length),items.map(([id,t])=>{const s=S.students[t.studentId];return h('div',{class:'task'},h('input',{type:'checkbox',checked:!!t.done,'aria-label':'Mark done',onchange:e=>{const rec={...t,done:e.target.checked};S.tasks[id]=rec;write('tasks/'+id,r=>r.set(rec));setTimeout(()=>render(true),250)}}),
+h('div',{style:'flex:1'},h('a',{style:'font-weight:600;color:var(--ink);'+(t.done?'text-decoration:line-through;color:var(--mut)':''),onclick:()=>taskDialog({id,...t})},t.title),h('div',{class:'note'},[s?s.name:'',t.by?'added by '+t.by:''].filter(Boolean).join(' · '))),
+h('span',{style:'font-size:13px;font-weight:600;white-space:nowrap;color:'+col},t.due?fdate(t.due):''),h('span',{class:'pill '+(t.who==='Renu'?'s2':t.who==='Both'?'s4':'s1')},t.who))})))}
+if(!any)box.append(h('div',{class:'card empty'},compact?'No tasks for this student.':'Nothing here.'));return box}
+function vTasks(v){v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Shared between Owner and Renu'),h('h1',null,'Tasks & Reminders')),h('button',{class:'btn',onclick:()=>taskDialog()},'+ New task')));
+const chips=h('div',{class:'chips'});for(const f of ['All','Mine','Renu’s','Owner’s','Done'])chips.append(h('button',{class:'chip'+(S.tf===f?' on':''),onclick:()=>{S.tf=f;render(true)}},f));v.append(chips);
+const ok=t=>S.tf==='All'?true:S.tf==='Done'?t.done:S.tf==='Mine'?(t.who===S.me||t.who==='Both'):S.tf==='Renu’s'?(t.who==='Renu'||t.who==='Both'):(t.who==='Owner'||t.who==='Both');
+v.append(taskList(Object.entries(S.tasks).filter(([,t])=>ok(t))))}
+
+/* ---------- countries (offshore) ---------- */
+function vCountries(v){const list=S.settings.countries||DEF_COUNTRIES;
+v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Offshore · student visa applications'),h('h1',null,'Countries')),h('form',{class:'rowf',onsubmit:e=>{e.preventDefault();const n=e.target.elements.c.value.trim();if(!n)return;if(list.some(x=>x.name.toLowerCase()===n.toLowerCase())){toast('Already added');return}const next=[...list,{name:n,code:n.replace(/[^A-Za-z]/g,'').slice(0,2).toUpperCase()||'?'}];S.settings={...S.settings,countries:next};write('settings/main',r=>r.set(S.settings));render(true)}},h('input',{class:'in',name:'c',style:'width:240px',placeholder:'Add a country, e.g. Canada','aria-label':'New country'}),h('button',{class:'btn'},'+ Add country'))));
+v.append(h('div',{class:'ctry'},list.map((c,i)=>h('div',{class:'card pad stackv',style:'gap:10px'},h('div',{style:'display:flex;justify-content:space-between;align-items:center'},h('div',{class:'code'},c.code),h('button',{class:'btn danger sm',onclick:()=>confirmBox('Remove '+c.name+' from your countries?','Remove',()=>{const next=list.filter((_,j)=>j!==i);S.settings={...S.settings,countries:next};write('settings/main',r=>r.set(S.settings));render(true)})},'Remove')),h('div',{style:'font-size:17px;font-weight:700'},c.name),h('div',{class:'note'},'Offshore student pipeline: coming in phase 2')))));
+v.append(h('div',{class:'card pad note',style:'margin-top:16px'},'Phase 2 adds offshore students for each country, with the same status tracking, accounts and tasks as Onshore, plus offshore steps such as GS/GTE and visa lodged.'))}
+
+/* ---------- routing & data ---------- */
+function fromHash(){const k=location.hash.slice(1);if(VIEWS.includes(k)&&k!=='student'&&k!=='new'){S.view=k;S.business=k==='countries'?'offshore':'onshore'}}
+addEventListener('hashchange',()=>{fromHash();render(true)});fromHash();
+const SB_URL='https://cmxrolldjcdlcydkukvz.supabase.co',SB_KEY='sb_publishable_-4B4OFm1J12thLDEMie8Kg_QTXJoxZf';
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
+function makeDb(){
+  const coll=t=>({onSnapshot(next,err){const m=new Map();const emit=()=>next({docs:[...m].map(([id,data])=>({id,exists:true,data:()=>data}))});
+    sb.channel('rt-'+t+'-'+uid()).on('postgres_changes',{event:'*',schema:'public',table:t},p=>{if(p.eventType==='DELETE'){if(p.old&&p.old.id)m.delete(p.old.id)}else if(p.new&&p.new.id)m.set(p.new.id,p.new.data);emit()}).subscribe();
+    sb.from(t).select('id,data').limit(5000).then(({data,error})=>{if(error){err&&err(error);return}for(const r of data)m.set(r.id,r.data);emit()});return()=>{}}});
+  return{collection:coll,doc(path){const [t,id]=path.split('/');return{
+    async set(data){const {error}=await sb.from(t).upsert({id,data,updated_at:new Date().toISOString(),updated_by:S.me});if(error)throw error},
+    async delete(){const {error}=await sb.from(t).delete().eq('id',id);if(error)throw error},
+    onSnapshot(next,err){return coll(t).onSnapshot(snap=>{const d=snap.docs.find(x=>x.id===id);next({exists:!!d,data:()=>d?d.data():undefined})},err)}}}}}
+function loginView(msg){const v=document.getElementById('view');v.innerHTML='';document.querySelector('.side').style.visibility='hidden';
+  const info=h('div',{class:msg&&msg.ok?'ok':'warn',style:msg?'':'display:none'},msg?msg.text:'');
+  const form=h('form',{class:'card pad stackv',style:'max-width:400px;margin:8vh auto 0',onsubmit:async e=>{e.preventDefault();const email=fv(form,'email'),pw=fv(form,'pw');btn.disabled=true;btn.textContent='Signing in…';
+    const {error}=await sb.auth.signInWithPassword({email,password:pw});btn.disabled=false;btn.textContent='Sign in';
+    if(error){info.style.display='';info.className='warn';info.textContent=error.message==='Invalid login credentials'?'Wrong email or password.':error.message}}},
+    h('div',{class:'logo',style:'color:var(--ink);padding:0'},h('span',{class:'mark'},'SW'),'Study World'),h('h1',{style:'font-size:22px'},'Sign in'),info,
+    h('label',{class:'fld'},'Email',h('input',{class:'in',type:'email',name:'email',required:true,autocomplete:'email'})),
+    h('label',{class:'fld'},'Password',h('input',{class:'in',type:'password',name:'pw',required:true,autocomplete:'current-password'})));
+  const btn=h('button',{class:'btn'},'Sign in');form.append(btn,h('a',{style:'font-size:13px',onclick:async()=>{const email=fv(form,'email');if(!email){info.style.display='';info.className='warn';info.textContent='Type your email first, then tap “Forgot password”.';return}
+    const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});info.style.display='';info.className=error?'warn':'ok';info.textContent=error?error.message:'Check your email for a link to set a new password.'}},'Forgot password?'));
+  v.append(form)}
+function newPwView(){const v=document.getElementById('view');v.innerHTML='';const info=h('div',{class:'warn',style:'display:none'});
+  const form=h('form',{class:'card pad stackv',style:'max-width:400px;margin:8vh auto 0',onsubmit:async e=>{e.preventDefault();const pw=fv(form,'pw');if(pw.length<8){info.style.display='';info.textContent='Use at least 8 characters.';return}
+    const {error}=await sb.auth.updateUser({password:pw});if(error){info.style.display='';info.textContent=error.message;return}S.recovery=false;start()}},
+    h('h1',{style:'font-size:22px'},'Set a new password'),info,h('label',{class:'fld'},'New password',h('input',{class:'in',type:'password',name:'pw',required:true,autocomplete:'new-password'})),h('button',{class:'btn'},'Save password'));v.append(form)}
+let started=false;
+async function start(){const {data:{session}}=await sb.auth.getSession();if(!session){loginView();return}if(S.recovery){newPwView();return}if(started)return;
+  const email=session.user.email||'';const {data:team}=await sb.from('team').select('name').ilike('email',email).maybeSingle();
+  if(!team){await sb.auth.signOut();loginView({text:email+' is not on the Study World team. Ask the owner to add you.'});return}
+  started=true;S.me=team.name;db=makeDb();document.querySelector('.side').style.visibility='';
+  for(const id of ['out1','out2']){const o=document.getElementById(id);o.style.display='';o.onclick=async()=>{await sb.auth.signOut();location.reload()}}
+  let first={students:false,tasks:false,accounts:false,settings:false};
+  const timer=setTimeout(()=>{if(!S.loaded){S.err='Your data can’t be reached yet. Check your internet connection.';render(true)}},10000);
+  const done=k=>{first[k]=true;if(Object.values(first).every(Boolean)&&!S.loaded){S.loaded=true;S.err='';clearTimeout(timer)}render()};
+  const fail=e=>{clearTimeout(timer);S.err='Could not load data: '+(e&&e.message||'unknown error');console.error(e);render(true)};
+  const coll=(name)=>db.collection(name).onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S[name]=m;done(name)},fail);
+  coll('students');coll('tasks');coll('accounts');
+  db.doc('settings/main').onSnapshot(d=>{S.settings=d.exists?d.data():{};done('settings')},fail);
+  render(true)}
+if(!sb){document.getElementById('view').textContent='Could not load. Check your internet connection and reload.'}
+else{sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){S.recovery=true;newPwView()}else if(ev==='SIGNED_IN'&&!S.recovery)start()});start()}
+}
+</script>
+</body>
+</html>
