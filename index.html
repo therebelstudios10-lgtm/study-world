@@ -24,21 +24,21 @@ button,input,select,textarea{font:inherit;color:inherit}
 </head>
 <body>
 <style>
-.app{display:flex;min-height:100vh}
-.side{flex:0 0 236px;background:var(--side);color:#cbd5e1;padding:20px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh}
+.app{display:flex;flex-direction:column;min-height:100vh}
+.side{background:var(--side);color:#cbd5e1;padding:10px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;position:sticky;top:0;z-index:6}
 .logo{display:flex;align-items:center;gap:10px;padding:0 6px;color:#fff;font-weight:700;font-size:17px}
 .mark{width:34px;height:34px;border-radius:8px;background:var(--ac);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
-.lbl{font-size:11px;letter-spacing:.05em;color:#94a3b8;font-weight:600;padding:0 6px 6px}
-.seg{display:flex;gap:4px;background:#1e293b;padding:4px;border-radius:8px}
+.lbl{display:none}
+.seg{display:flex;gap:4px;background:#1e293b;padding:4px;border-radius:8px;min-width:200px}
 .seg button{flex:1;border:0;background:none;color:#cbd5e1;padding:8px 0;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer}
 .seg button.on{background:var(--ac);color:#fff}
-.nav{display:flex;flex-direction:column;gap:2px}
-.nav a{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:8px;color:#cbd5e1;font-size:14px;min-height:44px}
+.nav{display:flex;flex-wrap:wrap;gap:4px}
+.nav a{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:8px;color:#cbd5e1;font-size:14px;min-height:42px}
 .nav a:hover{color:#fff}.nav a.on{background:#1e293b;color:#fff}
 .badge{background:#d97706;color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 8px}
-.who{margin-top:auto;border-top:1px solid #1e293b;padding:14px 6px 0;font-size:13px;color:#e2e8f0}
+.who{margin-left:auto;display:flex;gap:14px;align-items:center;font-size:13px;color:#e2e8f0}
 .mtop,.mnav{display:none}
-main{flex:1;padding:28px 32px 60px;max-width:1240px}
+main{flex:1;width:100%;max-width:1440px;margin:0 auto;padding:24px 28px 60px}
 @media(max-width:760px){.side{display:none}main{padding:14px 14px 96px}
 .mtop{display:flex;flex-direction:column;gap:10px;position:sticky;top:0;z-index:5;background:var(--side);padding:12px 14px}
 .mtop .row{display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:700}
@@ -181,22 +181,21 @@ const COMM={Cash:'Cash',Account:'Account'};
 function vStudents(v){const all=Object.entries(S.students).map(([id,s])=>({id,...s})).sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));
 v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Onshore · Australia'),h('h1',null,'Students')),h('button',{class:'btn',onclick:()=>{S.editId=null;go('new')}},'+ Add student')));
 const due=myDue();if(due)v.append(h('div',{class:'warn',style:'margin-bottom:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap'},'You have '+due+' task'+(due>1?'s':'')+' due today or overdue.',h('a',{onclick:()=>go('tasks')},'Open tasks →')));
-const chips=h('div',{class:'chips'});v.append(chips);
-for(const f of ['All',...STATUSES]){const c=f==='All'?all.length:all.filter(s=>s.status===f).length;chips.append(h('button',{class:'chip'+(S.filter===f?' on':''),onclick:()=>{S.filter=f;render(true)}},f+' · '+c))}
 const insts=[...new Set([...all.map(s=>inst(s)||s.opt1College||'').filter(Boolean),...(S.settings.colleges||[])])].sort();
-const F=S.f||(S.f={inst:'',comm:'',who:'',visa:''});
+const F=S.f||(S.f={inst:'',comm:'',who:''});
 const pick=(key,label,opts)=>h('label',{class:'fld',style:'flex:1 1 160px'},label,h('select',{class:'in',onchange:e=>{F[key]=e.target.value;drawList();e.target.blur()}},h('option',{value:''},'All'),opts.map(([val,l])=>h('option',{value:val,selected:F[key]===val},l))));
-const active=['inst','comm','who','visa'].filter(k=>F[k]).length;
+const active=['inst','comm','who'].filter(k=>F[k]).length+(S.filter!=='All'?1:0);
 const more=h('details',{open:innerWidth>760||active>0,style:'flex:1 1 100%'},h('summary',{style:'cursor:pointer;font-size:13px;font-weight:600;color:var(--ac2);min-height:32px'},'Filters'+(active?' ('+active+' on)':'')),h('div',{style:'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:8px'},
- pick('inst','Institute',insts.map(x=>[x,x])),pick('comm','Commission in',[['Cash','Cash'],['Account','Account'],['none','Not set']]),pick('who','Assigned to',[['Owner','Owner'],['Renu','Renu']]),pick('visa','Visa granted',[['Yes','Yes'],['No','No'],['N/A','N/A']]),
- h('button',{class:'btn ghost sm',style:'min-height:44px',onclick:()=>{S.q='';S.f={inst:'',comm:'',who:'',visa:''};S.filter='All';render(true)}},'Clear filters')));
+ h('label',{class:'fld',style:'flex:1 1 180px'},'Status',h('select',{class:'in',onchange:e=>{S.filter=e.target.value||'All';drawList();e.target.blur()}},h('option',{value:''},'All · '+all.length),STATUSES.map(x=>h('option',{value:x,selected:S.filter===x},x+' · '+all.filter(s=>s.status===x).length)))),
+ pick('inst','Institute',insts.map(x=>[x,x])),pick('comm','Commission in',[['Cash','Cash'],['Account','Account'],['none','Not set']]),pick('who','Assigned to',[['Owner','Owner'],['Renu','Renu']]),
+ h('button',{class:'btn ghost sm',style:'min-height:44px',onclick:()=>{S.q='';S.f={inst:'',comm:'',who:''};S.filter='All';render(true)}},'Clear filters')));
 const bar=h('div',{class:'card pad',style:'margin-bottom:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end'},h('label',{class:'fld',style:'flex:2 1 240px'},'Search',h('input',{class:'in',placeholder:'Name, mobile, email, institute, course',value:S.q,oninput:e=>{S.q=e.target.value;drawList()}})),more);
 v.append(bar);const count=h('div',{class:'note',style:'margin:-4px 0 8px'});v.append(count);const box=h('div',{class:'card'});v.append(box);
 function drawList(){box.innerHTML='';const q=S.q.toLowerCase().trim(),qd=q.replace(/[^0-9]/g,'');
 const rows=all.filter(s=>{if(S.filter!=='All'&&s.status!==S.filter)return false;
  if(F.inst&&inst(s)!==F.inst&&s.opt1College!==F.inst&&s.opt2College!==F.inst)return false;
  if(F.comm&&(F.comm==='none'?!!s.commMode:s.commMode!==F.comm))return false;
- if(F.who&&s.assigned!==F.who)return false;if(F.visa&&(s.visa||'N/A')!==F.visa)return false;
+ if(F.who&&s.assigned!==F.who)return false;
  if(!q)return true;const hay=[s.name,s.email,inst(s),course(s),s.opt1College,s.opt2College,s.opt1Course,s.opt2Course,s.notes].join(' ').toLowerCase();
  return hay.includes(q)||(qd.length>=3&&String(s.phone||'').replace(/[^0-9]/g,'').includes(qd))});
 count.textContent=rows.length+' of '+all.length+' students';
