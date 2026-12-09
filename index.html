@@ -142,6 +142,8 @@ const money=n=>(n<0?'-$':'$')+Math.round(Math.abs(n)).toLocaleString('en-AU');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const stIdx=s=>STATUSES.indexOf(s);
 const unlocked=s=>stIdx(s.status)>=3;
+const isOwner=()=>S.me==='Owner';
+const canAcc=s=>isOwner()&&unlocked(s);
 const initials=n=>(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
 const queues={};
 function write(path,fn){const run=()=>fn(db.doc(path)).catch(e=>{toast(e&&e.code==='quota_exceeded'?'Storage is full: delete old records.':'Could not save. Check your connection and try again.');console.error(e)});queues[path]=(queues[path]||Promise.resolve()).then(run,run);return queues[path]}
@@ -163,9 +165,9 @@ function netDue(p,acc){if(p.invoice===''||p.invoice==null)return null;const d=ac
 function myDue(){const end=today()+'T23:59';return Object.values(S.tasks).filter(t=>!t.done&&t.due&&t.due<=end&&(t.who===S.me||t.who==='Both')).length}
 
 /* ---------- shell ---------- */
-function shell(){const due=myDue();const items=[['students','Students',Object.values(S.students).length||''],['accounts','Accounts',''],['tasks','Tasks & Reminders',due],['countries','Countries','']];
+function shell(){const due=myDue();const items=[['students','Students',Object.values(S.students).length||''],['accounts','Accounts',''],['tasks','Tasks & Reminders',due],['countries','Countries','']].filter(x=>x[0]!=='accounts'||isOwner());
 const n1=document.getElementById('nav1');n1.innerHTML='';for(const [v,l,c] of items){n1.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l,c?(v==='tasks'?h('span',{class:'badge'},c):h('span',{style:'font-size:12px;color:#94a3b8'},c)):null))}
-const n2=document.getElementById('nav2');n2.innerHTML='';for(const [v,l] of [['students','Students'],['accounts','Accounts'],['tasks','Tasks'+(due?' ('+due+')':'')],['countries','Countries']])n2.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l));
+const n2=document.getElementById('nav2');n2.innerHTML='';for(const [v,l] of [['students','Students'],['accounts','Accounts'],['tasks','Tasks'+(due?' ('+due+')':'')],['countries','Countries']].filter(x=>x[0]!=='accounts'||isOwner()))n2.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l));
 for(const id of ['seg1','seg2'])for(const b of document.getElementById(id).children)b.classList.toggle('on',b.dataset.b===S.business);
 document.getElementById('who1').textContent='Signed in as '+S.me;document.getElementById('who2').textContent=S.me}
 for(const id of ['seg1','seg2'])document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.business=b.dataset.b;go(b.dataset.b==='offshore'?'countries':'students')});
@@ -176,6 +178,7 @@ if(!force&&S.view==='new')return; S.pending=false;shell();
 if(!db){return}
 if(!S.loaded&&!S.err){v.innerHTML='';v.append(h('div',{class:'card empty'},'Loading your data…'));return}
 v.innerHTML='';if(S.err)v.append(h('div',{class:'warn',style:'margin-bottom:14px'},S.err));
+if(S.view==='accounts'&&!isOwner())S.view='students';
 ({students:vStudents,new:vForm,student:vStudent,accounts:vAccounts,tasks:vTasks,countries:vCountries}[S.view]||vStudents)(v)}
 document.getElementById('view').addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)render()},0));
 
@@ -212,8 +215,8 @@ const instCell=s=>finalised(s)?h('td',null,h('div',{style:'font-weight:600'},ins
 const tr=s=>h('tr',null,h('td',null,h('div',{style:'display:flex;gap:10px;align-items:center'},h('span',{class:'av',style:'background:'+avc(s.name)},initials(s.name)),h('div',null,h('a',{style:'font-weight:600',onclick:()=>go('student',s.id)},s.name||'(no name)'),h('div',{class:'note',style:'font-size:12px'},s.phone||s.email||'')))),
 instCell(s),h('td',null,statusPill(s.status),s.visa==='Yes'?h('span',{class:'pill s4',style:'margin-left:4px'},'Visa ✓'):null),
 h('td',null,s.commMode?h('span',{class:'pill '+(s.commMode==='Cash'?'cash':'acct')},s.commMode):null),h('td',{class:'note',style:'font-size:13px'},s.assigned||''),
-h('td',null,unlocked(s)?h('a',{class:'btn sm',style:'min-height:30px;padding:0 10px;font-size:12px',onclick:()=>{S.tab='accounts';S.view='student';S.sel=s.id;render(true)}},'Accounts'):null));
-box.append(h('div',{class:'scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,['Student','Institute / Options','Status','Commission','Assigned','Accounts'].map(x=>h('th',null,x)))),h('tbody',null,rows.map(tr)))))}
+isOwner()?h('td',null,canAcc(s)?h('a',{class:'btn sm',style:'min-height:30px;padding:0 10px;font-size:12px',onclick:()=>{S.tab='accounts';S.view='student';S.sel=s.id;render(true)}},'Accounts'):null):null);
+box.append(h('div',{class:'scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,['Student','Institute / Options','Status','Commission','Assigned',...(isOwner()?['Accounts']:[])].map(x=>h('th',null,x)))),h('tbody',null,rows.map(tr)))))}
 drawList()}
 
 /* ---------- add / edit student ---------- */
@@ -229,7 +232,7 @@ const drawOpts=()=>{stBox.innerHTML='';for(const x of STATUSES)stBox.append(h('b
 viBox.innerHTML='';for(const x of ['Yes','No','N/A'])viBox.append(h('button',{type:'button',class:'chip'+(x===visa?' on':''),onclick:()=>{visa=x;drawOpts()}},x));
 cmBox.innerHTML='';for(const [k,l] of [['Cash','Cash'],['Account','Account (bank)'],['','Not known yet']])cmBox.append(h('button',{type:'button',class:'chip'+(k===comm?' on':''),onclick:()=>{comm=k;drawOpts()}},l));
 const fin=stIdx(status)>=2;optsSec.style.display=fin?'none':'';instSec.style.display=fin?'':'none';
-msg.innerHTML='';if(stIdx(status)>=3)msg.append(h('div',{class:'ok'},'CoE / VoE received: this student gets an Accounts page when you save.'))};
+msg.innerHTML='';if(stIdx(status)>=3&&isOwner())msg.append(h('div',{class:'ok'},status==='JRP'?'JRP: the Accounts page will show a simple payments list (date, details, amount, mode, remarks).':'This student gets an Accounts page when you save.'))};
 const form=h('form',{class:'stackv',style:'max-width:960px',onsubmit:e=>{e.preventDefault();save()}},
 h('div',null,h('a',{onclick:()=>S.editId?go('student',S.editId):go('students')},'← Back'),h('h1',{style:'margin-top:6px'},S.editId?'Edit student':'Add onshore student')),
 h('section',{class:'card pad stackv'},h('h2',null,'Personal details'),h('div',{class:'rowf'},h('label',{class:'fld'},'Full name *',h('input',{class:'in',name:'name',required:true,value:s.name||''})),h('label',{class:'fld'},'Date of birth',h('input',{class:'in',type:'date',name:'dob',value:s.dob||''}))),
@@ -250,22 +253,34 @@ S.students[id]=rec;write('students/'+id,r=>r.set(rec));S.editId=null;toast('Save
 
 /* ---------- student profile ---------- */
 function vStudent(v){const s=S.students[S.sel];if(!s){v.append(h('div',{class:'card empty'},'This student was deleted. ',h('a',{onclick:()=>go('students')},'Back to students')));return}
-const id=S.sel,open=unlocked(s),myTasks=Object.entries(S.tasks).filter(([,t])=>t.studentId===id);
+const id=S.sel,open=canAcc(s),myTasks=Object.entries(S.tasks).filter(([,t])=>t.studentId===id);
 v.append(h('a',{onclick:()=>go('students')},'← Students'),h('div',{class:'top',style:'margin-top:8px'},h('div',{style:'display:flex;gap:14px;align-items:center'},h('div',{class:'code',style:'width:52px;height:52px;border-radius:50%;font-size:18px'},initials(s.name)),h('div',null,h('h1',{style:'font-size:24px'},s.name),h('div',{class:'sub',style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px'},'Onshore · Assigned to '+(s.assigned||'—'),statusPill(s.status)))),
 h('div',{class:'rowf'},h('button',{class:'btn ghost',onclick:()=>taskDialog({studentId:id})},'+ Reminder'),h('button',{class:'btn',onclick:()=>{S.editId=id;go('new')}},'Edit student'))));
 const st=stIdx(s.status);v.append(h('div',{class:'card pad'},h('div',{class:'steps'},STATUSES.map((x,i)=>h('div',{class:i<=st?'d':''},h('i'),x)))));
 const tab=(k,l)=>h('a',{class:S.tab===k?'on':'',onclick:()=>{S.tab=k;render(true)}},l);
-v.append(h('div',{class:'tabs'},tab('overview','Overview'),open?tab('accounts','Accounts'):h('a',{style:'opacity:.6',title:'Opens once CoE / VoE is received'},'Accounts (locked)'),tab('tasks','Tasks ('+myTasks.length+')')));
+v.append(h('div',{class:'tabs'},tab('overview','Overview'),open?tab('accounts','Accounts'):isOwner()?h('a',{style:'opacity:.6',title:'Opens once CoE / VoE is received'},'Accounts (locked)'):null,tab('tasks','Tasks ('+myTasks.length+')')));
 if(S.tab==='accounts'&&open)return vAcc(v,id,s);
 if(S.tab==='tasks'){v.append(taskList(myTasks,true));return}
 const kv=(l,val,sub)=>h('div',null,h('span',null,l),h('b',null,val||'—'),sub?h('div',{class:'note'},sub):null);
 v.append(h('div',{style:'display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start'},h('section',{class:'card pad stackv',style:'flex:2 1 440px'},h('h2',null,'Student details'),h('div',{class:'kv'},kv('Date of birth',fdate(s.dob)),kv('Mobile',s.phone),kv('Email ID',s.email),...(finalised(s)?[kv('Institute',inst(s),course(s)),kv('Commission received in',s.commMode||'Not set')]:[kv('Option 1 – College / Uni',s.opt1College,s.opt1Course),kv('Option 2 – College / Uni',s.opt2College,s.opt2Course)]),kv('Visa granted',s.visa)),
-h('div',{class:'kv',style:'grid-template-columns:1fr'},kv('Notes',s.notes)),!open?h('div',{class:'note'},'Accounts open when status reaches CoE / VoE received.'):null),
+h('div',{class:'kv',style:'grid-template-columns:1fr'},kv('Notes',s.notes)),!open&&isOwner()?h('div',{class:'note'},'Accounts open when status reaches CoE / VoE received.'):null),
 h('section',{class:'card pad stackv',style:'flex:1 1 280px'},h('h2',null,'Activity'),(s.log||[]).slice().reverse().slice(0,8).map(l=>h('div',{style:'font-size:13px'},h('b',null,l.by),' '+l.m,h('div',{class:'note'},fiso(l.t)))))))}
 
 /* ---------- accounts for one student ---------- */
 const BASE=[['date','Date','date'],['inst','Instalment','text'],['invoice','College invoice','money'],['material','Material in invoice','money'],['bonus','Bonus claimed','money'],['_due','Net due to college','calc'],['received','Received from student','money'],['mode','Mode','mode'],['paidCollege','Paid to college','money'],['paidDate','Paid date','date'],['_us','To us','calc'],['remarks','Remarks','text']];
-function vAcc(v,id,s){const acc=S.accounts[id]||{deal:{},pays:[],cols:[]};const c=calc(acc);const d=acc.deal||{};const cols=acc.cols||[];
+function jrpCalc(acc){let rec=0,cash=0,bank=0;for(const p of acc.jrp||[]){const r=num(p.amount);rec+=r;if(p.mode==='Cash')cash+=r;else if(p.mode==='Bank')bank+=r}return{rec,cash,bank}}
+function vJrp(v,id,s){const acc=S.accounts[id]||{};const c=jrpCalc(acc);const list=(acc.jrp||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+const save=next=>{S.accounts[id]=next;write('accounts/'+id,r=>r.set(next));render(true)};
+const dlg=p=>{p=p||{};modal(p.id?'Edit payment':'Add payment',h('div',{class:'stackv'},h('div',{class:'grid2'},h('label',{class:'fld'},'Date',h('input',{class:'in',type:'date',name:'date',value:p.date||today()})),h('label',{class:'fld'},'Amount received',h('input',{class:'in',type:'number',step:'any',name:'amount',value:p.amount??''})),h('label',{class:'fld'},'Mode of payment',h('select',{class:'in',name:'mode'},['','Bank','Cash'].map(x=>h('option',{value:x,selected:(p.mode||'')===x},x||'—'))))),h('label',{class:'fld'},'Details',h('input',{class:'in',name:'details',value:p.details||''})),h('label',{class:'fld'},'Remarks',h('textarea',{class:'in',name:'remarks'},p.remarks||'')),
+p.id?h('button',{type:'button',class:'btn danger sm',style:'align-self:flex-start',onclick:()=>{document.getElementById('modal').innerHTML='';confirmBox('Delete this payment?','Delete',()=>save({...acc,jrp:(acc.jrp||[]).filter(x=>x.id!==p.id)}))}},'Delete payment'):null),
+form=>{const np={id:p.id||uid(),date:fv(form,'date'),details:fv(form,'details'),amount:fv(form,'amount')===''?'':num(fv(form,'amount')),mode:fv(form,'mode'),remarks:fv(form,'remarks')};save({...acc,jrp:[...(acc.jrp||[]).filter(x=>x.id!==np.id),np]})})};
+v.append(h('div',{class:'tiles',style:'margin-bottom:16px'},h('div',{class:'card tile'},h('span',null,'Total received'),h('b',null,money(c.rec))),h('div',{class:'card tile',style:'background:light-dark(#ffedd5,#4a2a10)'},h('span',null,'Cash'),h('b',null,money(c.cash))),h('div',{class:'card tile'},h('span',null,'Bank'),h('b',null,money(c.bank)))));
+const bar=h('div',{class:'rowf',style:'justify-content:space-between;align-items:center;padding:14px 18px'},h('h2',null,'JRP payments'),h('button',{class:'btn sm',onclick:()=>dlg()},'+ Add payment'));
+const table=list.length?h('div',{class:'scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,h('th',null,'Date'),h('th',null,'Details'),h('th',{class:'n'},'Amount received'),h('th',null,'Mode of payment'),h('th',null,'Remarks'),h('th',null,''))),
+h('tbody',null,list.map(p=>h('tr',null,h('td',{class:'nw'},fdate(p.date)),h('td',null,p.details||''),h('td',{class:'n'},p.amount===''||p.amount==null?'':money(num(p.amount))),h('td',null,p.mode?h('span',{class:'pill '+(p.mode==='Cash'?'cash':'acct')},p.mode):''),h('td',null,p.remarks||''),h('td',null,h('button',{class:'btn ghost sm',onclick:()=>dlg(p)},'Edit')))),
+h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td',{class:'n'},money(c.rec)),h('td'),h('td'),h('td'))))):h('div',{class:'empty'},'No payments yet. Add the first one with “+ Add payment”.');
+v.append(h('section',{class:'card'},bar,table))}
+function vAcc(v,id,s){if(s.status==='JRP')return vJrp(v,id,s);const acc=S.accounts[id]||{deal:{},pays:[],cols:[]};const c=calc(acc);const d=acc.deal||{};const cols=acc.cols||[];
 const save=next=>{S.accounts[id]=next;write('accounts/'+id,r=>r.set(next));render(true)};
 const kv=(l,val)=>h('div',null,h('span',null,l),h('b',null,val));
 v.append(h('section',{class:'card pad stackv',style:'margin-bottom:16px'},h('div',{style:'display:flex;justify-content:space-between;align-items:center'},h('h2',null,'College rate & deal'),h('button',{class:'btn ghost sm',onclick:()=>dealDialog(acc,save)},d.tuition==null?'Set up':'Edit')),
@@ -297,7 +312,7 @@ const draw=()=>{list.innerHTML='';if(!cols.length)list.append(h('div',{class:'no
 modal('Payment columns',h('div',{class:'stackv'},h('div',{class:'note'},'The standard columns always show. Add your own below; removing one hides its values.'),list,h('button',{type:'button',class:'btn ghost sm',style:'align-self:flex-start',onclick:()=>{cols.push({id:uid(),label:'New column',type:'text'});draw()}},'+ Add column')),()=>{save({...acc,cols:cols.filter(c=>c.label.trim()).map(c=>({...c,label:c.label.trim()}))})})}
 
 /* ---------- accounts overview ---------- */
-function vAccounts(v){const rows=Object.entries(S.students).filter(([,s])=>unlocked(s)).map(([id,s])=>({id,s,c:calc(S.accounts[id]||{})})).sort((a,b)=>a.s.name.localeCompare(b.s.name));
+function vAccounts(v){const rows=Object.entries(S.students).filter(([,s])=>unlocked(s)).map(([id,s])=>{const a=S.accounts[id]||{};if(s.status==='JRP'){const j=jrpCalc(a);return{id,s,jrp:true,c:{client:0,rec:j.rec,pendStu:0,toCollege:0,paid:0,pendCol:0,profit:0,cash:j.cash,bank:j.bank}}}return{id,s,c:calc(a)}}).sort((a,b)=>a.s.name.localeCompare(b.s.name));
 const T=rows.reduce((t,r)=>{for(const k of ['client','rec','pendStu','toCollege','paid','pendCol','profit','cash','bank'])t[k]+=r.c[k];return t},{client:0,rec:0,pendStu:0,toCollege:0,paid:0,pendCol:0,profit:0,cash:0,bank:0});
 v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Onshore · students with CoE / VoE received'),h('h1',null,'Accounts'))));
 const tile=(l,val,col)=>h('div',{class:'card tile'},h('span',null,l),h('b',{style:col?'color:'+col:''},val));
@@ -305,7 +320,7 @@ v.append(h('div',{class:'tiles',style:'margin-bottom:16px'},tile('Received from 
 if(!rows.length){v.append(h('div',{class:'card empty'},'No students have reached CoE / VoE received yet.'));return}
 const m=x=>h('td',{class:'n'},money(x));
 v.append(h('div',{class:'card scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,h('th',null,'Student'),h('th',null,'Institute'),h('th',null,'Commission in'),['Client rate','Received','Pending from student','Total to college','Paid to college','Pending to college','Expected profit'].map(x=>h('th',{class:'n'},x)))),
-h('tbody',null,rows.map(r=>h('tr',null,h('td',null,h('a',{style:'font-weight:600',onclick:()=>{S.tab='accounts';S.sel=r.id;S.view='student';render(true)}},r.s.name)),h('td',null,inst(r.s)),h('td',null,r.s.commMode||'—'),m(r.c.client),m(r.c.rec),m(r.c.pendStu),m(r.c.toCollege),m(r.c.paid),m(r.c.pendCol),m(r.c.profit))),
+h('tbody',null,rows.map(r=>h('tr',null,h('td',null,h('a',{style:'font-weight:600',onclick:()=>{S.tab='accounts';S.sel=r.id;S.view='student';render(true)}},r.s.name)),h('td',null,inst(r.s),r.jrp?h('span',{class:'pill s5',style:'margin-left:6px'},'JRP'):null),h('td',null,r.s.commMode||'—'),...(r.jrp?[h('td',{class:'n note'},'—'),m(r.c.rec),h('td',{class:'n note'},'—'),h('td',{class:'n note'},'—'),h('td',{class:'n note'},'—'),h('td',{class:'n note'},'—'),h('td',{class:'n note'},'—')]:[m(r.c.client),m(r.c.rec),m(r.c.pendStu),m(r.c.toCollege),m(r.c.paid),m(r.c.pendCol),m(r.c.profit)]))),
 h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td'),m(T.client),m(T.rec),m(T.pendStu),m(T.toCollege),m(T.paid),m(T.pendCol),m(T.profit))))))}
 
 /* ---------- tasks ---------- */
