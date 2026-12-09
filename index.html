@@ -336,7 +336,12 @@ h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td'),m(T.client),m(T.rec),m
 /* ---------- payments to forward to institutes ---------- */
 const PAY_ACCTS=['Study World Global','Manish Gupta'];
 function allFwd(){const out=[];for(const [id,a] of Object.entries(S.accounts)){const s=S.students[id];if(!s)continue;for(const p of a.fwd||[])out.push({id,s,p})}return out.sort((x,y)=>(y.p.date||'').localeCompare(x.p.date||''))}
-function saveFwd(sid,list){const next={...(S.accounts[sid]||{}),fwd:list};S.accounts[sid]=next;write('accounts/'+sid,r=>r.set(next));render(true)}
+function linkFwd(acc,s,list){const ids=new Set(list.map(p=>p.id));const pays=(acc.pays||[]).filter(r=>!r.fwdId||ids.has(r.fwdId)),jrp=(acc.jrp||[]).filter(r=>!r.fwdId||ids.has(r.fwdId));
+for(const p of list){const paid=p.status==='Paid';const rem='Paid into '+(p.account||'—')+(p.remarks?' · '+p.remarks:'');const ip=pays.findIndex(r=>r.fwdId===p.id),ij=jrp.findIndex(r=>r.fwdId===p.id);
+if(ij>=0||(ip<0&&s&&s.status==='JRP')){const row={...(ij>=0?jrp[ij]:{id:uid(),fwdId:p.id,details:'Payment entry'}),date:p.date,amount:num(p.amount),mode:'Bank',remarks:rem+(paid?' · paid to institute '+fdate(p.paidDate):'')};if(ij>=0)jrp[ij]=row;else jrp.push(row)}
+else{const row={...(ip>=0?pays[ip]:{id:uid(),fwdId:p.id,x:{}}),date:p.date,received:num(p.amount),mode:'Bank',remarks:rem,paidCollege:paid?num(p.amount):'',paidDate:paid?p.paidDate:''};if(ip>=0)pays[ip]=row;else pays.push(row)}}
+return{...acc,fwd:list,pays,jrp}}
+function saveFwd(sid,list){const next=linkFwd(S.accounts[sid]||{},S.students[sid],list);S.accounts[sid]=next;write('accounts/'+sid,r=>r.set(next));render(true)}
 function payEntry(){const m=document.getElementById('modal');const close=()=>{m.innerHTML=''};const res=h('div',{class:'stackv',style:'gap:6px;max-height:50vh;overflow:auto'});
 const q=h('input',{class:'in',placeholder:'Type name, mobile or student ID','aria-label':'Search student',autocomplete:'off',oninput:()=>draw()});
 const pick=id=>{close();fwdDialog(id)};
