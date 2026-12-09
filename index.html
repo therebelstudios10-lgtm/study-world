@@ -126,7 +126,12 @@ tr.tot td{font-weight:700;border-bottom:0}
 <script>
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t&&t.rows[0]&&t.rows[0].cells[i]?t.rows[0].cells[i].textContent:'')}}).observe(document,{childList:true,subtree:true});
 {
-const STATUSES=['Offer pending','Offer received','CoE / VoE requested','CoE / VoE received','Visa granted','JRP'];
+const DEF_STATUSES=[{name:'Offer pending',core:'pending'},{name:'Offer received',core:'offer'},{name:'CoE / VoE requested',core:'coereq'},{name:'CoE / VoE received',core:'coerec'},{name:'Visa granted',core:'visa'},{name:'JRP',core:'jrp'}];
+let STATUSES=DEF_STATUSES.map(x=>x.name);
+const stList=()=>Array.isArray(S.settings.statuses)&&S.settings.statuses.length?S.settings.statuses:DEF_STATUSES;
+const coreName=k=>(stList().find(x=>x.core===k)||DEF_STATUSES.find(x=>x.core===k)).name;
+const coreIdx=k=>STATUSES.indexOf(coreName(k));
+const isJRP=st=>!!st&&st===coreName('jrp');
 const DEF_COUNTRIES=[{name:'Australia',code:'AU'},{name:'New Zealand',code:'NZ'},{name:'United Kingdom',code:'UK'},{name:'Europe',code:'EU'}];
 const VIEWS=['students','new','student','accounts','tasks','countries','admin'];
 const S={students:{},tasks:{},accounts:{},settings:{},me:'Owner',loaded:false,err:'',business:'onshore',view:'students',sel:null,tab:'overview',filter:'All',q:'',tf:'All',editId:null,pending:false,atab:'overview',pf:'To pay'};
@@ -147,7 +152,7 @@ const COLORS=['#0e7490','#f59e0b','#7c3aed','#db2777','#16a34a','#2563eb','#ea58
 const avc=n=>{let x=0;for(const ch of n||'')x=(x*31+ch.charCodeAt(0))%997;return COLORS[x%COLORS.length]};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const stIdx=s=>STATUSES.indexOf(s);
-const unlocked=s=>stIdx(s.status)>=3;
+const unlocked=s=>stIdx(s.status)>=coreIdx('coerec');
 const isOwner=()=>S.me==='Owner';
 const canAcc=s=>isOwner();
 const initials=n=>(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
@@ -158,7 +163,7 @@ function go(v,sel){S.view=v;if(sel!==undefined)S.sel=sel;if(v!=='student')S.tab=
 function confirmBox(text,okText,fn){const close=()=>{m.innerHTML=''};const m=document.getElementById('modal');m.innerHTML='';m.append(h('div',{class:'ov',onclick:e=>{if(e.target.classList.contains('ov'))close()}},h('div',{class:'dlg',style:'width:min(420px,100%)'},h('p',{style:'margin:0 0 18px'},text),h('div',{class:'rowf',style:'justify-content:flex-end'},h('button',{class:'btn ghost',onclick:close},'Cancel'),h('button',{class:'btn',style:'background:#b91c1c',onclick:()=>{close();fn()}},okText)))))}
 function modal(title,body,onSave,saveText){const m=document.getElementById('modal');const close=()=>{m.innerHTML=''};const form=h('form',{class:'dlg stackv',onsubmit:e=>{e.preventDefault();if(onSave(form)!==false)close()}},h('h2',{style:'font-size:18px'},title),body,h('div',{class:'rowf',style:'justify-content:flex-end'},h('button',{type:'button',class:'btn ghost',onclick:close},'Cancel'),h('button',{class:'btn'},saveText||'Save')));m.innerHTML='';m.append(h('div',{class:'ov',onclick:e=>{if(e.target.classList.contains('ov'))close()}},form));const f=form.querySelector('input,select,textarea');if(f)f.focus()}
 const fv=(form,n)=>{const el=form.elements[n];return el?(el.type==='checkbox'?el.checked:el.value.trim()):''};
-function statusPill(s){return h('span',{class:'pill s'+Math.max(0,stIdx(s))},s||'—')}
+function statusPill(s){return h('span',{class:'pill s'+(Math.max(0,stIdx(s))%6)},s||'—')}
 
 /* ---------- accounts maths ---------- */
 const refAmt=(s,d)=>s&&s.refAmount!==''&&s.refAmount!=null?num(s.refAmount):num((d||{}).referral);
@@ -181,7 +186,7 @@ for(const id of ['seg1','seg2'])for(const b of document.getElementById(id).child
 document.getElementById('who1').textContent='Signed in as '+S.me;document.getElementById('who2').textContent=S.me}
 for(const id of ['seg1','seg2'])document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.business=b.dataset.b;go(b.dataset.b==='offshore'?'countries':'students')});
 
-function render(force){const v=document.getElementById('view');const a=document.activeElement;
+function render(force){STATUSES=stList().map(x=>x.name);const v=document.getElementById('view');const a=document.activeElement;
 if(!force&&a&&v.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){S.pending=true;return}
 if(!force&&S.view==='new')return; S.pending=false;shell();
 if(!db){return}
@@ -192,7 +197,7 @@ if((S.view==='accounts'||S.view==='admin')&&!isOwner())S.view='students';
 document.getElementById('view').addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)render()},0));
 
 /* ---------- students list ---------- */
-const finalised=s=>stIdx(s.status)>=2;
+const finalised=s=>stIdx(s.status)>=coreIdx('coereq');
 const inst=s=>s.institute||(finalised(s)?s.opt1College:'')||'';
 const crs=s=>Array.isArray(s.courses)&&s.courses.length?s.courses:((s.institute||s.course||s.startDate)?[{id:'c1',institute:s.institute||'',course:s.course||'',start:s.startDate||'',end:s.endDate||'',sid:s.sid||''}]:[]);
 const sids=s=>[...new Set([...crs(s).map(x=>x.sid),s.sid].filter(Boolean))];
@@ -246,8 +251,8 @@ const instSec=h('section',{class:'card pad stackv'},h('h2',null,'Courses'),h('di
 const drawOpts=()=>{stBox.innerHTML='';for(const x of STATUSES)stBox.append(h('button',{type:'button',class:'chip'+(x===status?' on':''),onclick:()=>{status=x;drawOpts()}},x));
 viBox.innerHTML='';for(const x of ['Yes','No','N/A'])viBox.append(h('button',{type:'button',class:'chip'+(x===visa?' on':''),onclick:()=>{visa=x;drawOpts()}},x));
 cmBox.innerHTML='';for(const [k,l] of [['Cash','Cash'],['Account','Account (bank)'],['','Not known yet']])cmBox.append(h('button',{type:'button',class:'chip'+(k===comm?' on':''),onclick:()=>{comm=k;drawOpts()}},l));
-const fin=stIdx(status)>=2;optsSec.style.display=fin?'none':'';instSec.style.display=stIdx(status)>=1?'':'none';
-msg.innerHTML='';if(status==='JRP'&&isOwner())msg.append(h('div',{class:'ok'},'JRP: the Accounts page will show a simple payments list (date, details, amount, mode, remarks).'))};
+const fin=stIdx(status)>=coreIdx('coereq');optsSec.style.display=fin?'none':'';instSec.style.display=stIdx(status)>=coreIdx('offer')?'':'none';
+msg.innerHTML='';if(isJRP(status)&&isOwner())msg.append(h('div',{class:'ok'},'JRP: the Accounts page will show a simple payments list (date, details, amount, mode, remarks).'))};
 const form=h('form',{class:'stackv',style:'max-width:960px',onsubmit:e=>{e.preventDefault();save()}},
 h('div',null,h('a',{onclick:()=>S.editId?go('student',S.editId):go('students')},'← Back'),h('h1',{style:'margin-top:6px'},S.editId?'Edit student':'Add onshore student')),
 h('section',{class:'card pad stackv'},h('h2',null,'Personal details'),h('div',{class:'rowf'},h('label',{class:'fld'},'Full name *',h('input',{class:'in',name:'name',required:true,value:s.name||''})),h('label',{class:'fld'},'Date of birth',h('input',{class:'in',type:'date',name:'dob',value:s.dob||''}))),
@@ -258,7 +263,7 @@ h('section',{class:'card pad stackv'},h('label',{class:'fld',style:'flex:none'},
 h('div',{class:'rowf',style:'justify-content:space-between'},S.editId?h('button',{type:'button',class:'btn danger',onclick:()=>confirmBox('Delete '+(s.name||'this student')+' and their accounts? This cannot be undone.','Delete',()=>{const id=S.editId;write('students/'+id,r=>r.delete());write('accounts/'+id,r=>r.delete());go('students')})},'Delete student'):h('span'),
 h('div',{class:'rowf'},h('button',{type:'button',class:'btn ghost',onclick:()=>S.editId?go('student',S.editId):go('students')},'Cancel'),h('button',{class:'btn'},'Save student'))));
 drawOpts();v.append(form);
-function save(){const g=n=>fv(form,n);const col=n=>g(n)==='__new'?g(n+'New'):g(n);const o1=col('opt1College'),o2=col('opt2College');const fin=stIdx(status)>=2,hasC=stIdx(status)>=1;readCourses();const cList=cRows.filter(x=>x.institute||x.course||x.start||x.end||x.sid);const ins=cList[0]?cList[0].institute:'';
+function save(){const g=n=>fv(form,n);const col=n=>g(n)==='__new'?g(n+'New'):g(n);const o1=col('opt1College'),o2=col('opt2College');const fin=stIdx(status)>=coreIdx('coereq'),hasC=stIdx(status)>=coreIdx('offer');readCourses();const cList=cRows.filter(x=>x.institute||x.course||x.start||x.end||x.sid);const ins=cList[0]?cList[0].institute:'';
 if(!g('name')){toast('Please enter the student’s name.');return}
 const newCols=[o1,o2,...(hasC?cList.map(x=>x.institute):[])].filter(c=>c&&!(S.settings.colleges||[]).includes(c));if(newCols.length&&isOwner()){S.settings={...S.settings,colleges:[...new Set([...(S.settings.colleges||[]),...newCols])]};const st=S.settings;write('settings/main',r=>r.set(st))}
 const now=new Date().toISOString();const id=S.editId||uid();const old=S.students[id];
@@ -277,7 +282,7 @@ v.append(h('div',{class:'tabs'},tab('overview','Overview'),open?tab('accounts','
 if(S.tab==='accounts'&&open)return vAcc(v,id,s);
 if(S.tab==='tasks'){v.append(taskList(myTasks,true));return}
 const kv=(l,val,sub)=>h('div',null,h('span',null,l),h('b',null,val||'—'),sub?h('div',{class:'note'},sub):null);
-v.append(h('div',{style:'display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start'},h('section',{class:'card pad stackv',style:'flex:2 1 440px'},h('h2',null,'Student details'),h('div',{class:'kv'},kv('Date of birth',fdate(s.dob)),kv('Status date',fdate(s.statusDate),s.status),kv('Mobile',s.phone),kv('Email ID',s.email),...(finalised(s)?[]:[kv('Option 1 – College / Uni',s.opt1College,s.opt1Course),kv('Option 2 – College / Uni',s.opt2College,s.opt2Course)]),...(stIdx(s.status)>=1?crs(s).map((x,i,a)=>kv((a.length>1?'Course '+(i+1)+' – ':'')+'Institute',x.institute,[x.course,courseDates(x),x.sid?'ID '+x.sid:''].filter(Boolean).join(' · '))):[]),kv('Commission received in',s.commMode||'Not set'),kv('Visa type',s.visaType),kv('Visa granted',s.visa),kv('Reference',s.refName,s.refAmount!==''&&s.refAmount!=null?money(num(s.refAmount)):'')),
+v.append(h('div',{style:'display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start'},h('section',{class:'card pad stackv',style:'flex:2 1 440px'},h('h2',null,'Student details'),h('div',{class:'kv'},kv('Date of birth',fdate(s.dob)),kv('Status date',fdate(s.statusDate),s.status),kv('Mobile',s.phone),kv('Email ID',s.email),...(finalised(s)?[]:[kv('Option 1 – College / Uni',s.opt1College,s.opt1Course),kv('Option 2 – College / Uni',s.opt2College,s.opt2Course)]),...(stIdx(s.status)>=coreIdx('offer')?crs(s).map((x,i,a)=>kv((a.length>1?'Course '+(i+1)+' – ':'')+'Institute',x.institute,[x.course,courseDates(x),x.sid?'ID '+x.sid:''].filter(Boolean).join(' · '))):[]),kv('Commission received in',s.commMode||'Not set'),kv('Visa type',s.visaType),kv('Visa granted',s.visa),kv('Reference',s.refName,s.refAmount!==''&&s.refAmount!=null?money(num(s.refAmount)):'')),
 h('div',{class:'kv',style:'grid-template-columns:1fr'},kv('Notes',s.notes)),!open&&isOwner()?h('div',{class:'note'},'Accounts open when status reaches CoE / VoE received.'):null),
 h('section',{class:'card pad stackv',style:'flex:1 1 280px'},h('h2',null,'Activity'),(s.log||[]).slice().reverse().slice(0,8).map(l=>h('div',{style:'font-size:13px'},h('b',null,l.by),' '+l.m,h('div',{class:'note'},fiso(l.t)))))))}
 
@@ -295,7 +300,7 @@ const table=list.length?h('div',{class:'scroll'},h('table',{class:'stack'},h('th
 h('tbody',null,list.map(p=>h('tr',null,h('td',{class:'nw'},fdate(p.date)),h('td',null,p.details||''),h('td',{class:'n'},p.amount===''||p.amount==null?'':money(num(p.amount))),h('td',null,p.mode?h('span',{class:'pill '+(p.mode==='Cash'?'cash':'acct')},p.mode):''),h('td',null,p.remarks||''),h('td',null,h('button',{class:'btn ghost sm',onclick:()=>dlg(p)},'Edit')))),
 h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td',{class:'n'},money(c.rec)),h('td'),h('td'),h('td'))))):h('div',{class:'empty'},'No payments yet. Add the first one with “+ Add payment”.');
 v.append(h('section',{class:'card'},bar,table))}
-function vAcc(v,id,s){if(s.status==='JRP')return vJrp(v,id,s);const acc=S.accounts[id]||{pays:[],cols:[]};const c=calc(acc,s);const deals=c.deals;const cols=acc.cols||[];
+function vAcc(v,id,s){if(isJRP(s.status))return vJrp(v,id,s);const acc=S.accounts[id]||{pays:[],cols:[]};const c=calc(acc,s);const deals=c.deals;const cols=acc.cols||[];
 const save=next=>{const {deal,...rest}=next;S.accounts[id]=rest;write('accounts/'+id,r=>r.set(rest));render(true)};
 const saveDeals=list=>save({...acc,deals:list});
 const kv=(l,val)=>h('div',null,h('span',null,l),h('b',null,val||'—'));
@@ -355,7 +360,7 @@ v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Onshore \u00b
 const atab=(k,l)=>h('a',{class:S.atab===k?'on':'',onclick:()=>{S.atab=k;render(true)}},l);
 v.append(h('div',{class:'tabs'},atab('overview','Overview'),atab('topay','Payments to make ('+toPay.length+')')));
 if(S.atab==='topay')return vToPay(v,fw);
-const rows=Object.entries(S.students).map(([id,s])=>{const a=S.accounts[id]||{};if(s.status==='JRP'){const j=jrpCalc(a);return{id,s,jrp:true,c:{client:0,rec:j.rec,pendStu:0,toCollege:0,paid:0,pendCol:0,profit:0,cash:j.cash,bank:j.bank}}}return{id,s,c:calc(a,s)}}).sort((a,b)=>a.s.name.localeCompare(b.s.name));
+const rows=Object.entries(S.students).map(([id,s])=>{const a=S.accounts[id]||{};if(isJRP(s.status)){const j=jrpCalc(a);return{id,s,jrp:true,c:{client:0,rec:j.rec,pendStu:0,toCollege:0,paid:0,pendCol:0,profit:0,cash:j.cash,bank:j.bank}}}return{id,s,c:calc(a,s)}}).sort((a,b)=>a.s.name.localeCompare(b.s.name));
 const T=rows.reduce((t,r)=>{for(const k of ['client','rec','pendStu','toCollege','paid','pendCol','profit','cash','bank'])t[k]+=r.c[k];return t},{client:0,rec:0,pendStu:0,toCollege:0,paid:0,pendCol:0,profit:0,cash:0,bank:0});
 
 const tile=(l,val,col)=>h('div',{class:'card tile'},h('span',null,l),h('b',{style:col?'color:'+col:''},val));
@@ -372,7 +377,7 @@ const DEF_PAY_ACCTS=['Study World Global','Manish Gupta'];const payAccts=()=>S.s
 function allFwd(){const out=[];for(const [id,a] of Object.entries(S.accounts)){const s=S.students[id];if(!s)continue;for(const p of a.fwd||[])out.push({id,s,p})}return out.sort((x,y)=>(y.p.date||'').localeCompare(x.p.date||''))}
 function linkFwd(acc,s,list){const ids=new Set(list.map(p=>p.id));const pays=(acc.pays||[]).filter(r=>!r.fwdId||ids.has(r.fwdId)),jrp=(acc.jrp||[]).filter(r=>!r.fwdId||ids.has(r.fwdId));
 for(const p of list){const paid=p.status==='Paid';const rem='Paid into '+(p.account||'—')+(p.remarks?' · '+p.remarks:'');const ip=pays.findIndex(r=>r.fwdId===p.id),ij=jrp.findIndex(r=>r.fwdId===p.id);
-if(ij>=0||(ip<0&&s&&s.status==='JRP')){const row={...(ij>=0?jrp[ij]:{id:uid(),fwdId:p.id,details:'Payment entry'}),date:p.date,amount:num(p.amount),mode:'Bank',remarks:rem};if(ij>=0)jrp[ij]=row;else jrp.push(row)}
+if(ij>=0||(ip<0&&s&&isJRP(s.status))){const row={...(ij>=0?jrp[ij]:{id:uid(),fwdId:p.id,details:'Payment entry'}),date:p.date,amount:num(p.amount),mode:'Bank',remarks:rem};if(ij>=0)jrp[ij]=row;else jrp.push(row)}
 else{const row={...(ip>=0?pays[ip]:{id:uid(),fwdId:p.id,x:{}}),date:p.date,received:num(p.amount),mode:'Bank',remarks:rem};if(ip>=0)pays[ip]=row;else pays.push(row)}}
 return{...acc,fwd:list,pays,jrp}}
 function saveFwd(sid,list){const next=linkFwd(S.accounts[sid]||{},S.students[sid],list);S.accounts[sid]=next;write('accounts/'+sid,r=>r.set(next));render(true)}
@@ -450,8 +455,22 @@ const rows=list.length?h('div',{class:'stackv',style:'gap:0'},list.map((x,i)=>h(
 h('button',{class:'btn ghost sm',onclick:()=>modal('Edit '+title.toLowerCase().replace(/s$/,''),h('div',{class:'stackv'},h('label',{class:'fld',style:'flex:none'},'Name',h('input',{class:'in',name:'nv',value:x})),opts&&opts.rename?h('div',{class:'note'},'Students and accounts using “'+x+'” will be updated to the new name.'):null),form=>{const n=fv(form,'nv');if(!n)return false;if(n!==x&&list.some(y=>y.toLowerCase()===n.toLowerCase())){toast('That name is already in the list');return false}const next=list.slice();next[i]=n;if(opts&&opts.rename&&n!==x)opts.rename(x,n);saveSettings({...S.settings,[key]:next.sort((a,b)=>a.localeCompare(b))});toast('Saved')})},'Edit'),
 h('button',{class:'btn danger sm',onclick:()=>confirmBox('Delete “'+x+'” from the list?'+(use(x)?' Students already using it keep it on their record.':''),'Delete',()=>{saveSettings({...S.settings,[key]:list.filter((_,j)=>j!==i)});toast('Deleted')})},'Delete')))):h('div',{class:'note'},'Nothing yet.');
 return h('section',{class:'card pad stackv',style:'margin-bottom:16px'},h('h2',null,title),h('div',{class:'note'},sub),add,rows)}
+function statusEditor(){const list=stList().map(x=>({...x}));const cnt=n=>Object.values(S.students).filter(s=>s.status===n).length;
+const save=next=>{saveSettings({...S.settings,statuses:next})};
+const CORE={pending:'First status for new students',offer:'From here the Courses section shows',coereq:'From here Option 1 / 2 are replaced by courses',coerec:'Main CoE / VoE stage',visa:'Visa stage',jrp:'Shows the simple JRP accounts page'};
+const add=h('form',{class:'rowf',onsubmit:e=>{e.preventDefault();const n=e.target.elements.nv.value.trim();if(!n)return;if(list.some(x=>x.name.toLowerCase()===n.toLowerCase())){toast('Already in the list');return}save([...list,{name:n}]);toast('Added')}},h('input',{class:'in',name:'nv',style:'flex:1 1 220px;width:auto',placeholder:'Add new status…','aria-label':'New status'}),h('button',{class:'btn'},'+ Add'));
+const mv=(i,d)=>{const j=i+d;if(j<0||j>=list.length)return;const n=list.slice();[n[i],n[j]]=[n[j],n[i]];save(n)};
+const rows=h('div',{class:'stackv',style:'gap:0'},list.map((x,i)=>h('div',{style:'display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap'},
+h('span',{class:'pill s'+(i%6),style:'min-width:22px;text-align:center'},String(i+1)),h('div',{style:'flex:1 1 200px'},h('div',{style:'font-weight:600'},x.name,cnt(x.name)?h('span',{class:'note',style:'font-weight:400;margin-left:8px;font-size:12px'},cnt(x.name)+' student'+(cnt(x.name)>1?'s':'')):null),x.core?h('div',{class:'note',style:'font-size:12px'},'Built-in · '+CORE[x.core]):null),
+h('button',{class:'btn ghost sm',disabled:i===0,'aria-label':'Move up',onclick:()=>mv(i,-1)},'↑'),h('button',{class:'btn ghost sm',disabled:i===list.length-1,'aria-label':'Move down',onclick:()=>mv(i,1)},'↓'),
+h('button',{class:'btn ghost sm',onclick:()=>modal('Edit status',h('div',{class:'stackv'},h('label',{class:'fld',style:'flex:none'},'Name',h('input',{class:'in',name:'nv',value:x.name})),h('div',{class:'note'},'Students with “'+x.name+'” will be updated to the new name.')),form=>{const n=fv(form,'nv');if(!n)return false;if(n!==x.name&&list.some(y=>y.name.toLowerCase()===n.toLowerCase())){toast('That name is already in the list');return false}
+if(n!==x.name){for(const [id,s] of Object.entries(S.students))if(s.status===x.name){const y={...s,status:n};S.students[id]=y;write('students/'+id,r=>r.set(y))}if(S.filter===x.name)S.filter=n}
+save(list.map((y,j)=>j===i?{...y,name:n}:y));toast('Saved')})},'Edit'),
+x.core?h('button',{class:'btn danger sm',disabled:true,title:'Built-in statuses control how the app works, so they can be renamed but not deleted'},'Delete'):h('button',{class:'btn danger sm',onclick:()=>confirmBox('Delete the status “'+x.name+'”?'+(cnt(x.name)?' '+cnt(x.name)+' student'+(cnt(x.name)>1?'s keep':' keeps')+' it until you change their status.':''),'Delete',()=>{save(list.filter((_,j)=>j!==i));toast('Deleted')})},'Delete'))));
+return h('section',{class:'card pad stackv',style:'margin-bottom:16px'},h('h2',null,'Statuses'),h('div',{class:'note'},'The order here is the order students move through. A new status placed after “'+coreName('offer')+'” works like the stages after it (for example, it shows the Courses section). Built-in statuses can be renamed and moved but not deleted.'),add,rows)}
 function vAdmin(v){v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Owner only · Renu cannot see or change these'),h('h1',null,'Admin'))));
 const useInst=n=>Object.values(S.students).filter(s=>s.opt1College===n||s.opt2College===n||s.institute===n||crs(s).some(x=>x.institute===n)).length;
+v.append(statusEditor());
 v.append(listEditor('Institutes','The colleges and universities shown in the student form. Only you can add, rename or delete them.','colleges',[],{count:useInst,rename:renameEverywhere}));
 v.append(listEditor('Visa types','Choices for “Visa type” in the student form.','visaTypes',DEF_VISA_TYPES,{count:n=>Object.values(S.students).filter(s=>s.visaType===n).length,rename:(o,n)=>{for(const [id,s] of Object.entries(S.students))if(s.visaType===o){const x={...s,visaType:n};S.students[id]=x;write('students/'+id,r=>r.set(x))}}}));
 v.append(listEditor('Payment accounts','Accounts a student can pay into, used in “+ Payment entry”.','payAccts',DEF_PAY_ACCTS,{}));}
