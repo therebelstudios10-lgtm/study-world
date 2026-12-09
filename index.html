@@ -125,7 +125,7 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
 const STATUSES=['Offer pending','Offer received','CoE / VoE requested','CoE / VoE received','Visa granted','JRP'];
 const DEF_COUNTRIES=[{name:'Australia',code:'AU'},{name:'New Zealand',code:'NZ'},{name:'United Kingdom',code:'UK'},{name:'Europe',code:'EU'}];
 const VIEWS=['students','new','student','accounts','tasks','countries'];
-const S={students:{},tasks:{},accounts:{},settings:{},me:'Owner',loaded:false,err:'',business:'onshore',view:'students',sel:null,tab:'overview',filter:'All',q:'',tf:'All',editId:null,pending:false};
+const S={students:{},tasks:{},accounts:{},settings:{},me:'Owner',loaded:false,err:'',business:'onshore',view:'students',sel:null,tab:'overview',filter:'All',q:'',tf:'All',editId:null,pending:false,atab:'overview',pf:'To pay'};
 let db=null;
 
 /* ---------- helpers ---------- */
@@ -139,6 +139,8 @@ function fdate(s){if(!s)return '';const m=/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(
 const num=v=>{const n=parseFloat(String(v??'').replace(/[$,\s]/g,''));return isFinite(n)?n:0};
 const fiso=t=>{const d=new Date(t);if(isNaN(d))return '';return fdate(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes()))};
 const money=n=>(n<0?'-$':'$')+Math.round(Math.abs(n)).toLocaleString('en-AU');
+const COLORS=['#0e7490','#f59e0b','#7c3aed','#db2777','#16a34a','#2563eb','#ea580c','#0891b2'];
+const avc=n=>{let x=0;for(const ch of n||'')x=(x*31+ch.charCodeAt(0))%997;return COLORS[x%COLORS.length]};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const stIdx=s=>STATUSES.indexOf(s);
 const unlocked=s=>stIdx(s.status)>=3;
@@ -200,23 +202,21 @@ const sels=[h('select',{class:'in','aria-label':'Status',style:'flex:1 1 170px;w
 const more=innerWidth>760?h('div',{style:'display:flex;flex-wrap:wrap;gap:8px;flex:3 1 600px'},sels):h('details',{open:active>0,style:'flex:1 1 100%'},h('summary',{class:'fsum'},'Filters'+(active?' ('+active+' on)':'')),h('div',{style:'display:flex;flex-direction:column;gap:8px;margin-top:6px'},sels));
 const bar=h('div',{class:'card fbar'},h('input',{class:'in',style:'flex:2 1 240px;width:auto','aria-label':'Search',placeholder:'Search name, mobile, email, institute, course',value:S.q,oninput:e=>{S.q=e.target.value;drawList()}}),more);
 v.append(bar);const count=h('div',{class:'note',style:'margin:0 0 6px'});v.append(count);const box=h('div',{class:'card',style:'overflow:hidden'});v.append(box);
-const COLORS=['#0e7490','#f59e0b','#7c3aed','#db2777','#16a34a','#2563eb','#ea580c','#0891b2'];
-const avc=n=>{let x=0;for(const ch of n||'')x=(x*31+ch.charCodeAt(0))%997;return COLORS[x%COLORS.length]};
 function drawList(){box.innerHTML='';const q=S.q.toLowerCase().trim(),qd=q.replace(/[^0-9]/g,'');
 const rows=all.filter(s=>{if(S.filter!=='All'&&s.status!==S.filter)return false;
  if(F.inst&&inst(s)!==F.inst&&s.opt1College!==F.inst&&s.opt2College!==F.inst)return false;
  if(F.comm&&(F.comm==='none'?!!s.commMode:s.commMode!==F.comm))return false;
  if(F.who&&s.assigned!==F.who)return false;
- if(!q)return true;const hay=[s.name,s.email,inst(s),course(s),s.opt1College,s.opt2College,s.opt1Course,s.opt2Course,s.notes].join(' ').toLowerCase();
+ if(!q)return true;const hay=[s.name,s.sid,s.email,inst(s),course(s),s.opt1College,s.opt2College,s.opt1Course,s.opt2Course,s.notes].join(' ').toLowerCase();
  return hay.includes(q)||(qd.length>=3&&String(s.phone||'').replace(/[^0-9]/g,'').includes(qd))});
 count.textContent='Showing '+rows.length+' of '+all.length+' students';
 if(!rows.length){box.append(h('div',{class:'empty'},all.length?'No students match these filters.':'No students yet. Add your first one with “+ Add student”.'));return}
 const instCell=s=>finalised(s)?h('td',null,h('div',{style:'font-weight:600'},inst(s)||'—'),h('div',{class:'note',style:'font-size:12px'},course(s))):h('td',null,h('div',{style:'font-size:13px'},h('span',{class:'note',style:'font-size:12px'},'1 '),s.opt1College||'—',s.opt1Course?h('span',{class:'note',style:'font-size:12px'},' · '+s.opt1Course):null),h('div',{style:'font-size:13px'},h('span',{class:'note',style:'font-size:12px'},'2 '),s.opt2College||'—',s.opt2Course?h('span',{class:'note',style:'font-size:12px'},' · '+s.opt2Course):null));
 const tr=s=>h('tr',null,h('td',null,h('div',{style:'display:flex;gap:10px;align-items:center'},h('span',{class:'av',style:'background:'+avc(s.name)},initials(s.name)),h('div',null,h('a',{style:'font-weight:600',onclick:()=>go('student',s.id)},s.name||'(no name)'),h('div',{class:'note',style:'font-size:12px'},s.phone||s.email||'')))),
-instCell(s),h('td',null,statusPill(s.status),s.visa==='Yes'?h('span',{class:'pill s4',style:'margin-left:4px'},'Visa ✓'):null,s.statusDate?h('div',{class:'note',style:'font-size:12px;margin-top:2px'},fdate(s.statusDate)):null),
+instCell(s),h('td',{class:'nw',style:'font-size:13px;font-weight:600'},s.sid||''),h('td',null,statusPill(s.status),s.visa==='Yes'?h('span',{class:'pill s4',style:'margin-left:4px'},'Visa ✓'):null,s.statusDate?h('div',{class:'note',style:'font-size:12px;margin-top:2px'},fdate(s.statusDate)):null),
 h('td',null,s.commMode?h('span',{class:'pill '+(s.commMode==='Cash'?'cash':'acct')},s.commMode):null),h('td',{class:'note',style:'font-size:13px'},s.assigned||''),
 isOwner()?h('td',null,canAcc(s)?h('a',{class:'btn sm',style:'min-height:30px;padding:0 10px;font-size:12px',onclick:()=>{S.tab='accounts';S.view='student';S.sel=s.id;render(true)}},'Accounts'):null):null);
-box.append(h('div',{class:'scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,['Student','Institute / Options','Status','Commission','Assigned',...(isOwner()?['Accounts']:[])].map(x=>h('th',null,x)))),h('tbody',null,rows.map(tr)))))}
+box.append(h('div',{class:'scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,['Student','Institute / Options','Student ID','Status','Commission','Assigned',...(isOwner()?['Accounts']:[])].map(x=>h('th',null,x)))),h('tbody',null,rows.map(tr)))))}
 drawList()}
 
 /* ---------- add / edit student ---------- */
@@ -235,7 +235,7 @@ const fin=stIdx(status)>=2;optsSec.style.display=fin?'none':'';instSec.style.dis
 msg.innerHTML='';if(stIdx(status)>=3&&isOwner())msg.append(h('div',{class:'ok'},status==='JRP'?'JRP: the Accounts page will show a simple payments list (date, details, amount, mode, remarks).':'This student gets an Accounts page when you save.'))};
 const form=h('form',{class:'stackv',style:'max-width:960px',onsubmit:e=>{e.preventDefault();save()}},
 h('div',null,h('a',{onclick:()=>S.editId?go('student',S.editId):go('students')},'← Back'),h('h1',{style:'margin-top:6px'},S.editId?'Edit student':'Add onshore student')),
-h('section',{class:'card pad stackv'},h('h2',null,'Personal details'),h('div',{class:'rowf'},h('label',{class:'fld'},'Full name *',h('input',{class:'in',name:'name',required:true,value:s.name||''})),h('label',{class:'fld'},'Date of birth',h('input',{class:'in',type:'date',name:'dob',value:s.dob||''}))),
+h('section',{class:'card pad stackv'},h('h2',null,'Personal details'),h('div',{class:'rowf'},h('label',{class:'fld'},'Full name *',h('input',{class:'in',name:'name',required:true,value:s.name||''})),h('label',{class:'fld',style:'flex:0 1 200px'},'Student ID',h('input',{class:'in',name:'sid',value:s.sid||''})),h('label',{class:'fld'},'Date of birth',h('input',{class:'in',type:'date',name:'dob',value:s.dob||''}))),
 h('div',{class:'rowf'},h('label',{class:'fld'},'Mobile',h('input',{class:'in',type:'tel',name:'phone',value:s.phone||''})),h('label',{class:'fld'},'Email ID',h('input',{class:'in',type:'email',name:'email',value:s.email||''})))),
 h('section',{class:'card pad stackv'},h('h2',null,'Status'),stBox,h('div',{class:'rowf',style:'align-items:center'},h('label',{class:'fld',style:'flex:0 1 180px'},'Status date',h('input',{class:'in',type:'date',name:'statusDate',value:s.statusDate||''})),h('div',{class:'fld',style:'flex:0 1 auto'},'Visa granted (if applicable)',viBox),h('label',{class:'fld',style:'flex:0 1 200px'},'Assigned to',h('select',{class:'in',name:'assigned'},['Owner','Renu'].map(x=>h('option',{selected:(s.assigned||S.me)===x},x))))),msg),
 optsSec,instSec,
@@ -247,7 +247,7 @@ function save(){const g=n=>fv(form,n);const col=n=>g(n)==='__new'?g(n+'New'):g(n
 if(!g('name')){toast('Please enter the student’s name.');return}
 const newCols=[o1,o2,fin?ins:''].filter(c=>c&&!(S.settings.colleges||[]).includes(c));if(newCols.length){S.settings={...S.settings,colleges:[...new Set([...(S.settings.colleges||[]),...newCols])]};const st=S.settings;write('settings/main',r=>r.set(st))}
 const now=new Date().toISOString();const id=S.editId||uid();const old=S.students[id];
-const rec={...(old||{}),name:g('name'),dob:g('dob'),phone:g('phone'),email:g('email'),opt1College:o1,opt1Course:g('opt1Course'),opt2College:o2,opt2Course:g('opt2Course'),institute:fin?ins:(old&&old.institute)||'',course:fin?g('course'):(old&&old.course)||'',commMode:comm,status,statusDate:g('statusDate'),visa,assigned:g('assigned'),notes:g('notes'),business:'onshore',createdAt:(old&&old.createdAt)||now,updatedAt:now};
+const rec={...(old||{}),name:g('name'),sid:g('sid'),dob:g('dob'),phone:g('phone'),email:g('email'),opt1College:o1,opt1Course:g('opt1Course'),opt2College:o2,opt2Course:g('opt2Course'),institute:fin?ins:(old&&old.institute)||'',course:fin?g('course'):(old&&old.course)||'',commMode:comm,status,statusDate:g('statusDate'),visa,assigned:g('assigned'),notes:g('notes'),business:'onshore',createdAt:(old&&old.createdAt)||now,updatedAt:now};
 const log=((old&&old.log)||[]).slice(-29);if(!old)log.push({t:now,by:S.me,m:'added the student'});else if(old.status!==status)log.push({t:now,by:S.me,m:'changed status to '+status+(g('statusDate')?' ('+fdate(g('statusDate'))+')':'')});else log.push({t:now,by:S.me,m:'updated details'});rec.log=log;
 S.students[id]=rec;write('students/'+id,r=>r.set(rec));S.editId=null;toast('Saved');go('student',id)}}
 
@@ -262,7 +262,7 @@ v.append(h('div',{class:'tabs'},tab('overview','Overview'),open?tab('accounts','
 if(S.tab==='accounts'&&open)return vAcc(v,id,s);
 if(S.tab==='tasks'){v.append(taskList(myTasks,true));return}
 const kv=(l,val,sub)=>h('div',null,h('span',null,l),h('b',null,val||'—'),sub?h('div',{class:'note'},sub):null);
-v.append(h('div',{style:'display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start'},h('section',{class:'card pad stackv',style:'flex:2 1 440px'},h('h2',null,'Student details'),h('div',{class:'kv'},kv('Date of birth',fdate(s.dob)),kv('Status date',fdate(s.statusDate),s.status),kv('Mobile',s.phone),kv('Email ID',s.email),...(finalised(s)?[kv('Institute',inst(s),course(s)),kv('Commission received in',s.commMode||'Not set')]:[kv('Option 1 – College / Uni',s.opt1College,s.opt1Course),kv('Option 2 – College / Uni',s.opt2College,s.opt2Course)]),kv('Visa granted',s.visa)),
+v.append(h('div',{style:'display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start'},h('section',{class:'card pad stackv',style:'flex:2 1 440px'},h('h2',null,'Student details'),h('div',{class:'kv'},kv('Date of birth',fdate(s.dob)),kv('Status date',fdate(s.statusDate),s.status),kv('Mobile',s.phone),kv('Email ID',s.email),...(finalised(s)?[kv('Institute',inst(s),course(s)),kv('Student ID',s.sid),kv('Commission received in',s.commMode||'Not set')]:[kv('Option 1 – College / Uni',s.opt1College,s.opt1Course),kv('Option 2 – College / Uni',s.opt2College,s.opt2Course),kv('Student ID',s.sid)]),kv('Visa granted',s.visa)),
 h('div',{class:'kv',style:'grid-template-columns:1fr'},kv('Notes',s.notes)),!open&&isOwner()?h('div',{class:'note'},'Accounts open when status reaches CoE / VoE received.'):null),
 h('section',{class:'card pad stackv',style:'flex:1 1 280px'},h('h2',null,'Activity'),(s.log||[]).slice().reverse().slice(0,8).map(l=>h('div',{style:'font-size:13px'},h('b',null,l.by),' '+l.m,h('div',{class:'note'},fiso(l.t)))))))}
 
@@ -312,9 +312,15 @@ const draw=()=>{list.innerHTML='';if(!cols.length)list.append(h('div',{class:'no
 modal('Payment columns',h('div',{class:'stackv'},h('div',{class:'note'},'The standard columns always show. Add your own below; removing one hides its values.'),list,h('button',{type:'button',class:'btn ghost sm',style:'align-self:flex-start',onclick:()=>{cols.push({id:uid(),label:'New column',type:'text'});draw()}},'+ Add column')),()=>{save({...acc,cols:cols.filter(c=>c.label.trim()).map(c=>({...c,label:c.label.trim()}))})})}
 
 /* ---------- accounts overview ---------- */
-function vAccounts(v){const rows=Object.entries(S.students).filter(([,s])=>unlocked(s)).map(([id,s])=>{const a=S.accounts[id]||{};if(s.status==='JRP'){const j=jrpCalc(a);return{id,s,jrp:true,c:{client:0,rec:j.rec,pendStu:0,toCollege:0,paid:0,pendCol:0,profit:0,cash:j.cash,bank:j.bank}}}return{id,s,c:calc(a)}}).sort((a,b)=>a.s.name.localeCompare(b.s.name));
+function vAccounts(v){
+const fw=allFwd(),toPay=fw.filter(x=>x.p.status!=='Paid');
+v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Onshore \u00b7 owner only'),h('h1',null,'Accounts')),h('button',{class:'btn',onclick:()=>payEntry()},'+ Payment entry')));
+const atab=(k,l)=>h('a',{class:S.atab===k?'on':'',onclick:()=>{S.atab=k;render(true)}},l);
+v.append(h('div',{class:'tabs'},atab('overview','Overview'),atab('topay','Payments to make ('+toPay.length+')')));
+if(S.atab==='topay')return vToPay(v,fw);
+const rows=Object.entries(S.students).filter(([,s])=>unlocked(s)).map(([id,s])=>{const a=S.accounts[id]||{};if(s.status==='JRP'){const j=jrpCalc(a);return{id,s,jrp:true,c:{client:0,rec:j.rec,pendStu:0,toCollege:0,paid:0,pendCol:0,profit:0,cash:j.cash,bank:j.bank}}}return{id,s,c:calc(a)}}).sort((a,b)=>a.s.name.localeCompare(b.s.name));
 const T=rows.reduce((t,r)=>{for(const k of ['client','rec','pendStu','toCollege','paid','pendCol','profit','cash','bank'])t[k]+=r.c[k];return t},{client:0,rec:0,pendStu:0,toCollege:0,paid:0,pendCol:0,profit:0,cash:0,bank:0});
-v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Onshore · students with CoE / VoE received'),h('h1',null,'Accounts'))));
+
 const tile=(l,val,col)=>h('div',{class:'card tile'},h('span',null,l),h('b',{style:col?'color:'+col:''},val));
 v.append(h('div',{class:'tiles',style:'margin-bottom:16px'},tile('Received from students',money(T.rec)),tile('Pending from students',money(T.pendStu),'var(--warn)'),tile('Pending to colleges',money(T.pendCol)),tile('Expected profit',money(T.profit),'var(--good)'),tile('Cash / Bank received',money(T.cash)+' / '+money(T.bank))));
 if(!rows.length){v.append(h('div',{class:'card empty'},'No students have reached CoE / VoE received yet.'));return}
@@ -322,6 +328,43 @@ const m=x=>h('td',{class:'n'},money(x));
 v.append(h('div',{class:'card scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,h('th',null,'Student'),h('th',null,'Institute'),h('th',null,'Commission in'),['Client rate','Received','Pending from student','Total to college','Paid to college','Pending to college','Expected profit'].map(x=>h('th',{class:'n'},x)))),
 h('tbody',null,rows.map(r=>h('tr',null,h('td',null,h('a',{style:'font-weight:600',onclick:()=>{S.tab='accounts';S.sel=r.id;S.view='student';render(true)}},r.s.name)),h('td',null,inst(r.s),r.jrp?h('span',{class:'pill s5',style:'margin-left:6px'},'JRP'):null),h('td',null,r.s.commMode||'—'),...(r.jrp?[h('td',{class:'n note'},'—'),m(r.c.rec),h('td',{class:'n note'},'—'),h('td',{class:'n note'},'—'),h('td',{class:'n note'},'—'),h('td',{class:'n note'},'—'),h('td',{class:'n note'},'—')]:[m(r.c.client),m(r.c.rec),m(r.c.pendStu),m(r.c.toCollege),m(r.c.paid),m(r.c.pendCol),m(r.c.profit)]))),
 h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td'),m(T.client),m(T.rec),m(T.pendStu),m(T.toCollege),m(T.paid),m(T.pendCol),m(T.profit))))))}
+
+/* ---------- payments to forward to institutes ---------- */
+const PAY_ACCTS=['Study World Global','Manish Gupta'];
+function allFwd(){const out=[];for(const [id,a] of Object.entries(S.accounts)){const s=S.students[id];if(!s)continue;for(const p of a.fwd||[])out.push({id,s,p})}return out.sort((x,y)=>(y.p.date||'').localeCompare(x.p.date||''))}
+function saveFwd(sid,list){const next={...(S.accounts[sid]||{}),fwd:list};S.accounts[sid]=next;write('accounts/'+sid,r=>r.set(next));render(true)}
+function payEntry(){const m=document.getElementById('modal');const close=()=>{m.innerHTML=''};const res=h('div',{class:'stackv',style:'gap:6px;max-height:50vh;overflow:auto'});
+const q=h('input',{class:'in',placeholder:'Type name, mobile or student ID','aria-label':'Search student',autocomplete:'off',oninput:()=>draw()});
+const pick=id=>{close();fwdDialog(id)};
+const draw=()=>{const s=q.value.trim().toLowerCase(),d=s.replace(/[^0-9]/g,'');res.innerHTML='';
+const list=Object.entries(S.students).filter(([,x])=>!s||[x.name,x.sid].join(' ').toLowerCase().includes(s)||(d.length>=3&&String(x.phone||'').replace(/[^0-9]/g,'').includes(d))).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'')).slice(0,30);
+if(!list.length)res.append(h('div',{class:'note',style:'padding:8px'},'No student found.'));
+for(const [id,x] of list)res.append(h('button',{type:'button',class:'card',style:'text-align:left;padding:10px 12px;cursor:pointer;display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit',onclick:()=>pick(id)},h('span',{class:'av',style:'background:'+avc(x.name)},initials(x.name)),h('div',{style:'flex:1'},h('div',{style:'font-weight:600'},x.name||'(no name)'),h('div',{class:'note',style:'font-size:12px'},[x.sid?'ID '+x.sid:'',x.phone,inst(x)].filter(Boolean).join(' · ')))))};
+const box=h('div',{class:'dlg stackv'},h('h2',{style:'font-size:18px'},'Payment entry · find student'),q,res,h('div',{class:'rowf',style:'justify-content:flex-end'},h('button',{type:'button',class:'btn ghost',onclick:close},'Cancel')));
+m.innerHTML='';m.append(h('div',{class:'ov',onclick:e=>{if(e.target.classList.contains('ov'))close()}},box));draw();q.focus()}
+function fwdDialog(sid,p){const s=S.students[sid];if(!s)return;p=p||{};const isNew=!p.id;
+const acctBox=h('div',{class:'chips',style:'margin:0'});let acct=p.account||'';const drawA=()=>{acctBox.innerHTML='';for(const a of PAY_ACCTS)acctBox.append(h('button',{type:'button',class:'chip'+(acct===a?' on':''),onclick:()=>{acct=a;drawA()}},a))};drawA();
+let st=p.status||'To pay';const stBox=h('div',{class:'chips',style:'margin:0'});const pdWrap=h('label',{class:'fld',style:'flex:0 1 200px'},'Paid to institute on',h('input',{class:'in',type:'date',name:'paidDate',value:p.paidDate||today()}));
+const drawS=()=>{stBox.innerHTML='';for(const x of ['To pay','Paid'])stBox.append(h('button',{type:'button',class:'chip'+(st===x?' on':''),onclick:()=>{st=x;drawS()}},x));pdWrap.style.display=st==='Paid'?'':'none'};drawS();
+const head=h('div',{class:'card pad',style:'padding:10px 12px;display:flex;gap:10px;align-items:center'},h('span',{class:'av',style:'background:'+avc(s.name)},initials(s.name)),h('div',null,h('div',{style:'font-weight:600'},s.name),h('div',{class:'note',style:'font-size:12px'},[s.sid?'ID '+s.sid:'',s.phone,inst(s)].filter(Boolean).join(' · '))));
+const body=h('div',{class:'stackv'},head,h('div',{class:'grid2'},h('label',{class:'fld'},'Amount',h('input',{class:'in',type:'number',step:'any',inputmode:'decimal',name:'amount',required:true,value:p.amount??''})),h('label',{class:'fld'},'Date received',h('input',{class:'in',type:'date',name:'date',value:p.date||today()}))),
+h('div',{class:'fld',style:'flex:none'},'Paid into account',acctBox),
+isNew?null:h('div',{class:'fld',style:'flex:none'},'Status',h('div',{class:'rowf',style:'align-items:flex-end'},stBox,pdWrap)),
+h('label',{class:'fld',style:'flex:none'},'Remarks',h('input',{class:'in',name:'remarks',value:p.remarks||''})),
+isNew?null:h('button',{type:'button',class:'btn danger sm',style:'align-self:flex-start',onclick:()=>{document.getElementById('modal').innerHTML='';confirmBox('Delete this payment entry?','Delete',()=>saveFwd(sid,((S.accounts[sid]||{}).fwd||[]).filter(x=>x.id!==p.id)))}},'Delete entry'));
+modal(isNew?'Payment entry':'Payment to institute',body,form=>{if(!acct){toast('Choose which account it was paid into.');return false}const amt=fv(form,'amount');if(amt===''){toast('Enter the amount.');return false}
+const np={...p,id:p.id||uid(),amount:num(amt),account:acct,date:fv(form,'date'),remarks:fv(form,'remarks'),status:isNew?'To pay':st,paidDate:(isNew?'':st==='Paid'?fv(form,'paidDate'):''),by:p.by||S.me,createdAt:p.createdAt||new Date().toISOString()};
+saveFwd(sid,[...(((S.accounts[sid]||{}).fwd)||[]).filter(x=>x.id!==np.id),np]);if(isNew){S.view='accounts';S.atab='topay';S.pf='To pay';render(true);toast('Added to Payments to make')}else toast('Saved')},isNew?'Add payment':'Save')}
+function vToPay(v,fw){const cnt=k=>fw.filter(x=>k==='All'||(k==='Paid'?x.p.status==='Paid':x.p.status!=='Paid')).length;
+const chips=h('div',{class:'chips'});for(const f of ['To pay','Paid','All'])chips.append(h('button',{class:'chip'+(S.pf===f?' on':''),onclick:()=>{S.pf=f;render(true)}},f+' ('+cnt(f)+')'));v.append(chips);
+const rows=fw.filter(x=>S.pf==='All'||(S.pf==='Paid'?x.p.status==='Paid':x.p.status!=='Paid'));
+const tot=rows.reduce((a,x)=>a+num(x.p.amount),0);
+v.append(h('div',{class:'tiles',style:'margin-bottom:16px'},h('div',{class:'card tile'},h('span',null,S.pf==='Paid'?'Paid to institutes':S.pf==='All'?'All entries':'To forward to institutes'),h('b',{style:S.pf==='To pay'?'color:var(--warn)':''},money(tot))),...PAY_ACCTS.map(a=>h('div',{class:'card tile'},h('span',null,'Received in '+a),h('b',null,money(rows.filter(x=>x.p.account===a).reduce((t,x)=>t+num(x.p.amount),0)))))));
+if(!rows.length){v.append(h('div',{class:'card empty'},S.pf==='To pay'?'Nothing to pay right now. Add one with “+ Payment entry”.':'No entries here.'));return}
+v.append(h('div',{class:'card scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,h('th',null,'Date received'),h('th',null,'Student'),h('th',null,'Student ID'),h('th',null,'Institute'),h('th',{class:'n'},'Amount'),h('th',null,'Paid into'),h('th',null,'Status'),h('th',null,''))),
+h('tbody',null,rows.map(({id,s,p})=>h('tr',null,h('td',{class:'nw'},fdate(p.date)),h('td',null,h('a',{style:'font-weight:600',onclick:()=>fwdDialog(id,p)},s.name),p.remarks?h('div',{class:'note',style:'font-size:12px'},p.remarks):null),h('td',{class:'nw'},s.sid||''),h('td',null,inst(s)||'—'),h('td',{class:'n'},money(num(p.amount))),h('td',null,h('span',{class:'pill '+(p.account==='Manish Gupta'?'s2':'s1')},p.account||'—')),
+h('td',null,p.status==='Paid'?h('span',{class:'pill s4'},'Paid'+(p.paidDate?' · '+fdate(p.paidDate):'')):h('span',{class:'pill cash'},'To pay')),h('td',null,h('button',{class:'btn ghost sm',onclick:()=>fwdDialog(id,p)},'Open')))),
+h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td'),h('td'),h('td',{class:'n'},money(tot)),h('td'),h('td'),h('td'))))))}
 
 /* ---------- tasks ---------- */
 function taskDialog(t){t=t||{};const studs=Object.entries(S.students).sort((a,b)=>a[1].name.localeCompare(b[1].name));
