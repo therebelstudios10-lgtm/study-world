@@ -5,8 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study World CRM</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%230f6e8c%22/%3E%3Ctext x=%2216%22 y=%2221%22 font-size=%2213%22 font-family=%22Arial%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22%3ESW%3C/text%3E%3C/svg%3E">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#0b4f6c">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Study World">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -51,10 +55,10 @@ main{flex:1;width:100%;max-width:1440px;margin:0 auto;padding:24px 28px 60px}
     <div class="logo"><span class="mark">SW</span>Study World</div>
     <div><div class="lbl">BUSINESS</div><div class="seg" id="seg1"><button data-b="onshore" class="on">Onshore</button><button data-b="offshore">Offshore</button></div></div>
     <nav class="nav" id="nav1"></nav>
-    <div class="who"><div id="who1">Loading…</div><a id="out1" style="color:#94a3b8;font-size:13px;display:none">Sign out</a></div>
+    <div class="who"><div id="who1">Loading…</div><a class="instbtn" style="display:none;color:#fde68a;font-size:13px;font-weight:600;margin-right:12px">Install app</a><a id="out1" style="color:#94a3b8;font-size:13px;display:none">Sign out</a></div>
   </aside>
   <div style="flex:1;display:flex;flex-direction:column">
-    <div class="mtop"><div class="row"><span style="display:flex;gap:8px;align-items:center"><span class="mark">SW</span>Study World</span><span style="display:flex;gap:10px;align-items:center"><span id="who2" style="font-size:12px;font-weight:500;color:#cbd5e1"></span><a id="out2" style="color:#94a3b8;font-size:12px;font-weight:500;display:none">Sign out</a></span></div><div class="seg" id="seg2"><button data-b="onshore" class="on">Onshore</button><button data-b="offshore">Offshore</button></div></div>
+    <div class="mtop"><div class="row"><span style="display:flex;gap:8px;align-items:center"><span class="mark">SW</span>Study World</span><span style="display:flex;gap:10px;align-items:center"><a class="instbtn" style="display:none;color:#fde68a;font-size:12px;font-weight:600">Install</a><span id="who2" style="font-size:12px;font-weight:500;color:#cbd5e1"></span><a id="out2" style="color:#94a3b8;font-size:12px;font-weight:500;display:none">Sign out</a></span></div><div class="seg" id="seg2"><button data-b="onshore" class="on">Onshore</button><button data-b="offshore">Offshore</button></div></div>
     <main id="view"><p style="color:var(--mut)">Loading your data…</p></main>
   </div>
 </div>
@@ -438,6 +442,8 @@ async function start(){const {data:{session}}=await sb.auth.getSession();if(!ses
 if(!sb){document.getElementById('view').textContent='Could not load. Check your internet connection and reload.'}
 else{sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){S.recovery=true;newPwView()}else if(ev==='SIGNED_IN'&&!S.recovery)start()});start()}
 }
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+{let ev=null;const btns=()=>document.querySelectorAll('.instbtn');addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;btns().forEach(b=>{b.style.display='';b.onclick=async()=>{ev.prompt();await ev.userChoice;ev=null;btns().forEach(x=>x.style.display='none')}})});addEventListener('appinstalled',()=>btns().forEach(x=>x.style.display='none'))}
 </script>
 </body>
 </html>
