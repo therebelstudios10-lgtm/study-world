@@ -47,7 +47,7 @@ main{flex:1;width:100%;max-width:1440px;margin:0 auto;padding:24px 28px 60px}
 .mtop{display:flex;flex-direction:column;gap:10px;position:sticky;top:0;z-index:5;background:var(--side);padding:12px 14px}
 .mtop .row{display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:700}
 .mnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.mnav a{flex:1;text-align:center;min-height:58px;display:flex;flex-direction:column;justify-content:center;font-size:12px;font-weight:600;color:var(--mut)}
+.mnav a{flex:1 1 0;min-width:0;text-align:center;min-height:58px;display:flex;flex-direction:column;justify-content:center;font-size:11px;font-weight:600;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
 .mnav a.on{color:var(--ac2)}}
 </style>
 <div class="app">
@@ -133,8 +133,8 @@ const coreName=k=>(stList().find(x=>x.core===k)||DEF_STATUSES.find(x=>x.core===k
 const coreIdx=k=>STATUSES.indexOf(coreName(k));
 const isJRP=st=>!!st&&st===coreName('jrp');
 const DEF_COUNTRIES=[{name:'Australia',code:'AU'},{name:'New Zealand',code:'NZ'},{name:'United Kingdom',code:'UK'},{name:'Europe',code:'EU'}];
-const VIEWS=['students','new','student','accounts','tasks','countries','admin'];
-const S={students:{},tasks:{},accounts:{},settings:{},me:'Owner',loaded:false,err:'',business:'onshore',view:'students',sel:null,tab:'overview',filter:'All',q:'',tf:'All',editId:null,pending:false,atab:'overview',pf:'To pay'};
+const VIEWS=['students','new','student','accounts','tasks','commission','countries','admin'];
+const S={students:{},tasks:{},accounts:{},commissions:{},settings:{},me:'Owner',loaded:false,err:'',business:'onshore',view:'students',sel:null,tab:'overview',filter:'All',q:'',tf:'All',editId:null,pending:false,atab:'overview',pf:'To pay'};
 let db=null;
 
 /* ---------- helpers ---------- */
@@ -179,9 +179,9 @@ function netDue(p,acc){if(p.invoice===''||p.invoice==null)return null;const ds=g
 function myDue(){const end=today()+'T23:59';return Object.values(S.tasks).filter(t=>!t.done&&t.due&&t.due<=end&&(t.who===S.me||t.who==='Both')).length}
 
 /* ---------- shell ---------- */
-function shell(){const due=myDue();const items=[['students','Students',Object.values(S.students).length||''],['accounts','Accounts',''],['tasks','Tasks & Reminders',due],['countries','Countries',''],['admin','Admin','']].filter(x=>(x[0]!=='accounts'&&x[0]!=='admin')||isOwner());
+function shell(){const due=myDue();const items=[['students','Students',Object.values(S.students).length||''],['accounts','Accounts',''],['tasks','Tasks & Reminders',due],['commission','Commission',''],['countries','Countries',''],['admin','Admin','']].filter(x=>!['accounts','admin','commission'].includes(x[0])||isOwner());
 const n1=document.getElementById('nav1');n1.innerHTML='';for(const [v,l,c] of items){n1.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l,c?(v==='tasks'?h('span',{class:'badge'},c):h('span',{style:'font-size:12px;color:#94a3b8'},c)):null))}
-const n2=document.getElementById('nav2');n2.innerHTML='';for(const [v,l] of [['students','Students'],['accounts','Accounts'],['tasks','Tasks'+(due?' ('+due+')':'')],['countries','Countries'],['admin','Admin']].filter(x=>(x[0]!=='accounts'&&x[0]!=='admin')||isOwner()))n2.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l));
+const n2=document.getElementById('nav2');n2.innerHTML='';for(const [v,l] of [['students','Students'],['accounts','Accounts'],['tasks','Tasks'+(due?' ('+due+')':'')],['commission','Comm.'],['countries','Countries'],['admin','Admin']].filter(x=>!['accounts','admin','commission'].includes(x[0])||isOwner()))n2.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l));
 for(const id of ['seg1','seg2'])for(const b of document.getElementById(id).children)b.classList.toggle('on',b.dataset.b===S.business);
 document.getElementById('who1').textContent='Signed in as '+S.me;document.getElementById('who2').textContent=S.me}
 for(const id of ['seg1','seg2'])document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.business=b.dataset.b;go(b.dataset.b==='offshore'?'countries':'students')});
@@ -192,8 +192,8 @@ if(!force&&S.view==='new')return; S.pending=false;shell();
 if(!db){return}
 if(!S.loaded&&!S.err){v.innerHTML='';v.append(h('div',{class:'card empty'},'Loading your data…'));return}
 v.innerHTML='';if(S.err)v.append(h('div',{class:'warn',style:'margin-bottom:14px'},S.err));
-if((S.view==='accounts'||S.view==='admin')&&!isOwner())S.view='students';
-({students:vStudents,new:vForm,student:vStudent,accounts:vAccounts,tasks:vTasks,countries:vCountries,admin:vAdmin}[S.view]||vStudents)(v)}
+if(['accounts','admin','commission'].includes(S.view)&&!isOwner())S.view='students';
+({students:vStudents,new:vForm,student:vStudent,accounts:vAccounts,tasks:vTasks,commission:vComm,countries:vCountries,admin:vAdmin}[S.view]||vStudents)(v)}
 document.getElementById('view').addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)render()},0));
 
 /* ---------- students list ---------- */
@@ -442,6 +442,38 @@ v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Offshore · s
 v.append(h('div',{class:'ctry'},list.map((c,i)=>h('div',{class:'card pad stackv',style:'gap:10px'},h('div',{style:'display:flex;justify-content:space-between;align-items:center'},h('div',{class:'code'},c.code),isOwner()?h('button',{class:'btn danger sm',onclick:()=>confirmBox('Remove '+c.name+' from your countries?','Remove',()=>{const next=list.filter((_,j)=>j!==i);S.settings={...S.settings,countries:next};write('settings/main',r=>r.set(S.settings));render(true)})},'Remove'):null),h('div',{style:'font-size:17px;font-weight:700'},c.name),h('div',{class:'note'},'Offshore student pipeline: coming in phase 2')))));
 v.append(h('div',{class:'card pad note',style:'margin-top:16px'},'Phase 2 adds offshore students for each country, with the same status tracking, accounts and tasks as Onshore, plus offshore steps such as GS/GTE and visa lodged.'))}
 
+/* ---------- commission claims (owner only) ---------- */
+const DEF_COMM_ST=['Invoice raised','Pending','Partly received','Received'];
+const commSt=()=>S.settings.commStatuses&&S.settings.commStatuses.length?S.settings.commStatuses:DEF_COMM_ST;
+const fdt=iso=>{if(!iso)return '';const d=new Date(iso);return d.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})};
+function commDialog(c0){const isNew=!c0;const c=c0||{date:today(),status:commSt()[0]};const insts=[...new Set([...(S.settings.colleges||[]),...(c.institute?[c.institute]:[])])].sort((a,b)=>a.localeCompare(b));const sts=[...new Set([...commSt(),...(c.status?[c.status]:[])])];
+const logBox=!isNew&&(c.log||[]).length?h('div',{class:'stackv',style:'gap:6px;max-height:220px;overflow:auto;border-top:1px solid var(--line);padding-top:10px'},h('b',{style:'font-size:13px'},'Update log'),(c.log||[]).slice().reverse().map(l=>h('div',{style:'font-size:13px'},h('b',null,l.by),' '+l.m,h('div',{class:'note',style:'font-size:12px'},fdt(l.t))))):null;
+modal(isNew?'New commission':'Commission',h('div',{class:'stackv'},h('div',{class:'grid2'},h('label',{class:'fld'},'Date',h('input',{class:'in',type:'date',name:'date',value:c.date||''})),h('label',{class:'fld'},'Institute',h('select',{class:'in',name:'institute'},h('option',{value:''},'— Select —'),insts.map(x=>h('option',{value:x,selected:c.institute===x},x)))),
+h('label',{class:'fld'},'Invoice number',h('input',{class:'in',name:'invoice',value:c.invoice||''})),h('label',{class:'fld'},'Amount',h('input',{class:'in',type:'number',step:'any',inputmode:'decimal',name:'amount',value:c.amount??''})),
+h('label',{class:'fld'},'Status',h('select',{class:'in',name:'status'},sts.map(x=>h('option',{value:x,selected:c.status===x},x))))),
+!isNew&&c.updatedAt?h('div',{class:'note'},'Last updated '+fdt(c.updatedAt)+' by '+(c.updatedBy||'—')):null,logBox,
+!isNew?h('button',{type:'button',class:'btn danger sm',style:'align-self:flex-start',onclick:()=>{document.getElementById('modal').innerHTML='';confirmBox('Delete commission '+(c.invoice?'invoice '+c.invoice:'entry')+'? This cannot be undone.','Delete',()=>{delete S.commissions[c.id];write('commissions/'+c.id,r=>r.delete());render(true);toast('Deleted')})}},'Delete entry'):null),
+form=>{const g=n=>fv(form,n);if(!g('institute')){toast('Choose an institute.');return false}if(g('amount')===''){toast('Enter the amount.');return false}
+const now=new Date().toISOString();const n={...c,id:c.id||uid(),date:g('date'),institute:g('institute'),invoice:g('invoice'),amount:num(g('amount')),status:g('status'),updatedAt:now,updatedBy:S.me};
+const ch=[];if(isNew)ch.push('created it ('+money(n.amount)+', '+n.status+')');else{if(c.status!==n.status)ch.push('changed status from '+(c.status||'—')+' to '+n.status);if(num(c.amount)!==n.amount)ch.push('changed amount from '+money(num(c.amount))+' to '+money(n.amount));if((c.invoice||'')!==n.invoice)ch.push('changed invoice number from '+(c.invoice||'—')+' to '+(n.invoice||'—'));if((c.institute||'')!==n.institute)ch.push('changed institute from '+(c.institute||'—')+' to '+n.institute);if((c.date||'')!==n.date)ch.push('changed date from '+(fdate(c.date)||'—')+' to '+(fdate(n.date)||'—'))}
+if(!ch.length){toast('No changes');return}n.log=[...(c.log||[]),...ch.map(m=>({t:now,by:S.me,m}))].slice(-100);
+S.commissions[n.id]=n;write('commissions/'+n.id,r=>r.set(n));render(true);toast('Saved')},isNew?'Add':'Save')}
+function vComm(v){const all=Object.values(S.commissions).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Commission invoices to institutes · owner only'),h('h1',null,'Commission')),h('button',{class:'btn',onclick:()=>commDialog()},'+ New commission')));
+const sts=[...new Set([...commSt(),...all.map(c=>c.status).filter(Boolean)])];const F=S.cf||(S.cf={st:'All',inst:'',q:''});
+const fbar=h('div',{class:'card fbar',style:'display:flex;flex-wrap:wrap;gap:10px;padding:12px;margin-bottom:14px'},h('select',{class:'in',style:'flex:1 1 170px;width:auto','aria-label':'Status',onchange:e=>{F.st=e.target.value;render(true)}},['All',...sts].map(x=>h('option',{value:x,selected:F.st===x},x==='All'?'Status: All ('+all.length+')':x+' ('+all.filter(c=>c.status===x).length+')'))),
+h('select',{class:'in',style:'flex:1 1 200px;width:auto','aria-label':'Institute',onchange:e=>{F.inst=e.target.value;render(true)}},h('option',{value:''},'Institute: All'),[...new Set(all.map(c=>c.institute).filter(Boolean))].sort().map(x=>h('option',{value:x,selected:F.inst===x},x))),
+h('input',{class:'in',style:'flex:2 1 200px;width:auto',placeholder:'Search invoice number…','aria-label':'Search invoice',value:F.q,oninput:e=>{F.q=e.target.value;clearTimeout(F.t);F.t=setTimeout(()=>render(true),250)}}));
+v.append(fbar);
+const rows=all.filter(c=>(F.st==='All'||c.status===F.st)&&(!F.inst||c.institute===F.inst)&&(!F.q||String(c.invoice||'').toLowerCase().includes(F.q.toLowerCase())));
+const tot=rows.reduce((a,c)=>a+num(c.amount),0);
+v.append(h('div',{class:'tiles',style:'margin-bottom:16px'},h('div',{class:'card tile'},h('span',null,'Total shown'),h('b',null,money(tot))),...sts.filter(x=>rows.some(c=>c.status===x)).slice(0,5).map((x,i)=>h('div',{class:'card tile'},h('span',null,x),h('b',null,money(rows.filter(c=>c.status===x).reduce((a,c)=>a+num(c.amount),0)))))));
+if(!rows.length){v.append(h('div',{class:'card empty'},all.length?'No entries match these filters.':'No commission entries yet. Add one with “+ New commission”.'));return}
+const pill=st=>h('span',{class:'pill s'+(Math.max(0,sts.indexOf(st))%6)},st||'—');
+v.append(h('div',{class:'card scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,h('th',null,'Date'),h('th',null,'Institute'),h('th',null,'Invoice number'),h('th',{class:'n'},'Amount'),h('th',null,'Status'),h('th',null,'Last updated'),h('th',null,''))),
+h('tbody',null,rows.map(c=>h('tr',null,h('td',{class:'nw'},fdate(c.date)),h('td',{style:'font-weight:600'},c.institute||'—'),h('td',null,c.invoice||''),h('td',{class:'n'},money(num(c.amount))),h('td',null,pill(c.status)),h('td',{style:'font-size:13px'},fdt(c.updatedAt),h('div',{class:'note',style:'font-size:12px'},'by '+(c.updatedBy||'—'))),h('td',null,h('button',{class:'btn ghost sm',onclick:()=>commDialog(c)},'Open')))),
+h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td'),h('td',{class:'n'},money(tot)),h('td'),h('td'),h('td'))))))}
+
 /* ---------- admin (owner only) ---------- */
 function saveSettings(next){S.settings=next;write('settings/main',r=>r.set(next));render(true)}
 function renameEverywhere(oldN,newN){for(const [id,s] of Object.entries(S.students)){let ch=false;const n={...s};
@@ -473,6 +505,7 @@ const useInst=n=>Object.values(S.students).filter(s=>s.opt1College===n||s.opt2Co
 v.append(statusEditor());
 v.append(listEditor('Institutes','The colleges and universities shown in the student form. Only you can add, rename or delete them.','colleges',[],{count:useInst,rename:renameEverywhere}));
 v.append(listEditor('Visa types','Choices for “Visa type” in the student form.','visaTypes',DEF_VISA_TYPES,{count:n=>Object.values(S.students).filter(s=>s.visaType===n).length,rename:(o,n)=>{for(const [id,s] of Object.entries(S.students))if(s.visaType===o){const x={...s,visaType:n};S.students[id]=x;write('students/'+id,r=>r.set(x))}}}));
+v.append(listEditor('Commission statuses','Choices for “Status” on the Commission page.','commStatuses',DEF_COMM_ST,{count:n=>Object.values(S.commissions).filter(c=>c.status===n).length,rename:(o,n)=>{const now=new Date().toISOString();for(const c of Object.values(S.commissions))if(c.status===o){const x={...c,status:n,log:[...(c.log||[]),{t:now,by:S.me,m:'status renamed from '+o+' to '+n+' in Admin'}]};S.commissions[c.id]=x;write('commissions/'+c.id,r=>r.set(x))}}}));
 v.append(listEditor('Payment accounts','Accounts a student can pay into, used in “+ Payment entry”.','payAccts',DEF_PAY_ACCTS,{}));}
 
 /* ---------- routing & data ---------- */
@@ -514,7 +547,7 @@ async function start(){const {data:{session}}=await sb.auth.getSession();if(!ses
   const done=k=>{first[k]=true;if(Object.values(first).every(Boolean)&&!S.loaded){S.loaded=true;S.err='';clearTimeout(timer)}render()};
   const fail=e=>{clearTimeout(timer);S.err='Could not load data: '+(e&&e.message||'unknown error');console.error(e);render(true)};
   const coll=(name)=>db.collection(name).onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S[name]=m;done(name)},fail);
-  coll('students');coll('tasks');coll('accounts');
+  coll('students');coll('tasks');coll('accounts');if(isOwner())db.collection('commissions').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.commissions=m;render()},e=>console.error(e));
   db.doc('settings/main').onSnapshot(d=>{S.settings=d.exists?d.data():{};done('settings')},fail);
   render(true)}
 if(!sb){document.getElementById('view').textContent='Could not load. Check your internet connection and reload.'}
