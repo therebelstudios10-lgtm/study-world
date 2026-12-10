@@ -133,8 +133,8 @@ const coreName=k=>(stList().find(x=>x.core===k)||DEF_STATUSES.find(x=>x.core===k
 const coreIdx=k=>STATUSES.indexOf(coreName(k));
 const isJRP=st=>!!st&&st===coreName('jrp');
 const DEF_COUNTRIES=[{name:'Australia',code:'AU'},{name:'New Zealand',code:'NZ'},{name:'United Kingdom',code:'UK'},{name:'Europe',code:'EU'}];
-const VIEWS=['students','new','student','accounts','tasks','commission','countries','admin'];
-const S={students:{},tasks:{},accounts:{},commissions:{},settings:{},me:'Owner',loaded:false,err:'',business:'onshore',view:'students',sel:null,tab:'overview',filter:'All',q:'',tf:'All',editId:null,pending:false,atab:'overview',pf:'To pay'};
+const VIEWS=['students','new','student','accounts','tasks','commission','attendance','countries','admin'];
+const S={students:{},tasks:{},accounts:{},commissions:{},attendance:{},settings:{},me:'Owner',loaded:false,err:'',business:'onshore',view:'students',sel:null,tab:'overview',filter:'All',q:'',tf:'All',editId:null,pending:false,atab:'overview',pf:'To pay'};
 let db=null;
 
 /* ---------- helpers ---------- */
@@ -179,9 +179,9 @@ function netDue(p,acc){if(p.invoice===''||p.invoice==null)return null;const ds=g
 function myDue(){const end=today()+'T23:59';return Object.values(S.tasks).filter(t=>!t.done&&t.due&&t.due<=end&&(t.who===S.me||t.who==='Both')).length}
 
 /* ---------- shell ---------- */
-function shell(){const due=myDue();const items=[['students','Students',Object.values(S.students).length||''],['accounts','Accounts',''],['tasks','Tasks & Reminders',due],['commission','Commission',''],['countries','Countries',''],['admin','Admin','']].filter(x=>!['accounts','admin','commission'].includes(x[0])||isOwner());
+function shell(){const due=myDue();const items=[['students','Students',Object.values(S.students).length||''],['accounts','Accounts',''],['tasks','Tasks & Reminders',due],['commission','Commission',''],['attendance','Attendance',''],['countries','Countries',''],['admin','Admin','']].filter(x=>!['accounts','admin','commission','attendance'].includes(x[0])||isOwner());
 const n1=document.getElementById('nav1');n1.innerHTML='';for(const [v,l,c] of items){n1.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l,c?(v==='tasks'?h('span',{class:'badge'},c):h('span',{style:'font-size:12px;color:#94a3b8'},c)):null))}
-const n2=document.getElementById('nav2');n2.innerHTML='';for(const [v,l] of [['students','Students'],['accounts','Accounts'],['tasks','Tasks'+(due?' ('+due+')':'')],['commission','Comm.'],['countries','Countries'],['admin','Admin']].filter(x=>!['accounts','admin','commission'].includes(x[0])||isOwner()))n2.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l));
+const n2=document.getElementById('nav2');n2.innerHTML='';for(const [v,l] of [['students','Students'],['accounts','Accounts'],['tasks','Tasks'+(due?' ('+due+')':'')],['commission','Comm.'],['attendance','Attend.'],['countries','Countries'],['admin','Admin']].filter(x=>!['accounts','admin','commission','attendance'].includes(x[0])||isOwner()))n2.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l));
 for(const id of ['seg1','seg2'])for(const b of document.getElementById(id).children)b.classList.toggle('on',b.dataset.b===S.business);
 document.getElementById('who1').textContent='Signed in as '+S.me;document.getElementById('who2').textContent=S.me}
 for(const id of ['seg1','seg2'])document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.business=b.dataset.b;go(b.dataset.b==='offshore'?'countries':'students')});
@@ -192,8 +192,8 @@ if(!force&&S.view==='new')return; S.pending=false;shell();
 if(!db){return}
 if(!S.loaded&&!S.err){v.innerHTML='';v.append(h('div',{class:'card empty'},'Loading your data…'));return}
 v.innerHTML='';if(S.err)v.append(h('div',{class:'warn',style:'margin-bottom:14px'},S.err));
-if(['accounts','admin','commission'].includes(S.view)&&!isOwner())S.view='students';
-({students:vStudents,new:vForm,student:vStudent,accounts:vAccounts,tasks:vTasks,commission:vComm,countries:vCountries,admin:vAdmin}[S.view]||vStudents)(v)}
+if(['accounts','admin','commission','attendance'].includes(S.view)&&!isOwner())S.view='students';
+({students:vStudents,new:vForm,student:vStudent,accounts:vAccounts,tasks:vTasks,commission:vComm,attendance:vAtt,countries:vCountries,admin:vAdmin}[S.view]||vStudents)(v)}
 document.getElementById('view').addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)render()},0));
 
 /* ---------- students list ---------- */
@@ -474,6 +474,35 @@ v.append(h('div',{class:'card scroll'},h('table',{class:'stack'},h('thead',null,
 h('tbody',null,rows.map(c=>h('tr',null,h('td',{class:'nw'},fdate(c.date)),h('td',{style:'font-weight:600'},c.institute||'—'),h('td',null,c.invoice||''),h('td',{class:'n'},money(num(c.amount))),h('td',null,pill(c.status)),h('td',{style:'font-size:13px'},fdt(c.updatedAt),h('div',{class:'note',style:'font-size:12px'},'by '+(c.updatedBy||'—'))),h('td',null,h('button',{class:'btn ghost sm',onclick:()=>commDialog(c)},'Open')))),
 h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td'),h('td',{class:'n'},money(tot)),h('td'),h('td'),h('td'))))))}
 
+/* ---------- attendance (owner only) ---------- */
+const DEF_ATT_TYPES=['Late arrival','Early departure','Leave','Half day'];
+const attTypes=()=>S.settings.attTypes&&S.settings.attTypes.length?S.settings.attTypes:DEF_ATT_TYPES;
+const emps=()=>S.settings.employees||[];
+function attDialog(a0){const isNew=!a0;const a=a0||{date:today(),type:attTypes()[0]};const E=[...new Set([...emps(),...(a.employee?[a.employee]:[])])];if(!E.length){toast('Add employee names in Admin first.');return}
+const types=[...new Set([...attTypes(),...(a.type?[a.type]:[])])];let picked=new Set(a.employee?[a.employee]:[]);
+const chips=h('div',{class:'chips',style:'margin:0'});const drawE=()=>{chips.innerHTML='';if(isNew)chips.append(h('button',{type:'button',class:'chip'+(picked.size===E.length?' on':''),onclick:()=>{picked=picked.size===E.length?new Set():new Set(E);drawE()}},'All employees'));for(const n of E)chips.append(h('button',{type:'button',class:'chip'+(picked.has(n)?' on':''),onclick:()=>{if(isNew){picked.has(n)?picked.delete(n):picked.add(n)}else picked=new Set([n]);drawE()}},n))};drawE();
+modal(isNew?'Mark attendance':'Attendance entry',h('div',{class:'stackv'},h('div',{class:'fld',style:'flex:none'},isNew?'Employee (pick one or more)':'Employee',chips),
+h('div',{class:'grid2'},h('label',{class:'fld'},'Date',h('input',{class:'in',type:'date',name:'date',value:a.date||''})),h('label',{class:'fld'},'Type',h('select',{class:'in',name:'type'},types.map(x=>h('option',{value:x,selected:a.type===x},x)))),
+h('label',{class:'fld'},'Time (optional)',h('input',{class:'in',type:'time',name:'time',value:a.time||''})),h('label',{class:'fld'},'Minutes late / early (optional)',h('input',{class:'in',type:'number',min:'0',step:'1',inputmode:'numeric',name:'minutes',value:a.minutes??''}))),
+h('label',{class:'fld',style:'flex:none'},'Notes',h('textarea',{class:'in',name:'notes',rows:3},a.notes||'')),
+!isNew?h('button',{type:'button',class:'btn danger sm',style:'align-self:flex-start',onclick:()=>{document.getElementById('modal').innerHTML='';confirmBox('Delete this attendance entry?','Delete',()=>{delete S.attendance[a.id];write('attendance/'+a.id,r=>r.delete());render(true);toast('Deleted')})}},'Delete entry'):null),
+form=>{if(!picked.size){toast('Pick at least one employee.');return false}const g=n=>fv(form,n);const now=new Date().toISOString();const base={date:g('date'),type:g('type'),time:g('time'),minutes:g('minutes')===''?'':Math.max(0,Math.round(num(g('minutes')))),notes:g('notes'),updatedAt:now,updatedBy:S.me};
+const list=[...picked];for(const emp of list){const id=isNew?uid()+Math.random().toString(36).slice(2,5):a.id;const rec={...(isNew?{createdAt:now,by:S.me}:a),...base,id,employee:emp};S.attendance[id]=rec;write('attendance/'+id,r=>r.set(rec))}
+render(true);toast(isNew?(list.length>1?'Marked for '+list.length+' employees':'Marked'):'Saved')},isNew?'Save':'Save')}
+function vAtt(v){const F=S.af||(S.af={m:today().slice(0,7),emp:''});
+v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Late arrivals, early departures and leave · owner only'),h('h1',null,'Attendance')),h('button',{class:'btn',onclick:()=>attDialog()},'+ Mark attendance')));
+if(!emps().length)v.append(h('div',{class:'warn',style:'margin-bottom:14px'},'Add your employees in Admin → Employees first.'));
+v.append(h('div',{class:'card fbar',style:'display:flex;flex-wrap:wrap;gap:10px;padding:12px;margin-bottom:14px;align-items:center'},h('label',{style:'display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600'},'Month',h('input',{class:'in',type:'month',style:'width:auto',value:F.m,onchange:e=>{F.m=e.target.value;render(true)}})),
+h('select',{class:'in',style:'flex:1 1 200px;width:auto','aria-label':'Employee',onchange:e=>{F.emp=e.target.value;render(true)}},h('option',{value:''},'All employees'),[...new Set([...emps(),...Object.values(S.attendance).map(x=>x.employee)])].filter(Boolean).map(x=>h('option',{value:x,selected:F.emp===x},x)))));
+const rows=Object.values(S.attendance).filter(x=>(!F.m||(x.date||'').startsWith(F.m))&&(!F.emp||x.employee===F.emp)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(a.employee||'').localeCompare(b.employee||''));
+const types=[...new Set([...attTypes(),...rows.map(x=>x.type)])];const who=[...new Set(rows.map(x=>x.employee))].sort();
+if(!rows.length){v.append(h('div',{class:'card empty'},'Nothing marked for this month. Only mark the exceptions; everyone else counts as normal attendance.'));return}
+v.append(h('section',{class:'card',style:'margin-bottom:16px'},h('h2',{style:'padding:14px 18px 0'},'Monthly summary (for salary)'),h('div',{class:'scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,h('th',null,'Employee'),types.map(t=>h('th',{class:'n'},t)),h('th',{class:'n'},'Total minutes'))),
+h('tbody',null,who.map(n=>{const mine=rows.filter(x=>x.employee===n);return h('tr',null,h('td',{style:'font-weight:600'},n),types.map(t=>{const k=mine.filter(x=>x.type===t).length;return h('td',{class:'n'},k?String(k):'—')}),h('td',{class:'n'},String(mine.reduce((s,x)=>s+num(x.minutes),0))))}))))));
+const pill=t=>h('span',{class:'pill s'+(Math.max(0,types.indexOf(t))%6)},t||'—');
+v.append(h('div',{class:'card scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,h('th',null,'Date'),h('th',null,'Employee'),h('th',null,'Type'),h('th',null,'Time'),h('th',{class:'n'},'Minutes'),h('th',null,'Notes'),h('th',null,''))),
+h('tbody',null,rows.map(x=>h('tr',null,h('td',{class:'nw'},fdate(x.date)),h('td',{style:'font-weight:600'},x.employee),h('td',null,pill(x.type)),h('td',{class:'nw'},x.time||''),h('td',{class:'n'},x.minutes===''||x.minutes==null?'':String(x.minutes)),h('td',{style:'font-size:13px'},x.notes||''),h('td',null,h('button',{class:'btn ghost sm',onclick:()=>attDialog(x)},'Edit'))))))))}
+
 /* ---------- admin (owner only) ---------- */
 function saveSettings(next){S.settings=next;write('settings/main',r=>r.set(next));render(true)}
 function renameEverywhere(oldN,newN){for(const [id,s] of Object.entries(S.students)){let ch=false;const n={...s};
@@ -506,6 +535,8 @@ v.append(statusEditor());
 v.append(listEditor('Institutes','The colleges and universities shown in the student form. Only you can add, rename or delete them.','colleges',[],{count:useInst,rename:renameEverywhere}));
 v.append(listEditor('Visa types','Choices for “Visa type” in the student form.','visaTypes',DEF_VISA_TYPES,{count:n=>Object.values(S.students).filter(s=>s.visaType===n).length,rename:(o,n)=>{for(const [id,s] of Object.entries(S.students))if(s.visaType===o){const x={...s,visaType:n};S.students[id]=x;write('students/'+id,r=>r.set(x))}}}));
 v.append(listEditor('Commission statuses','Choices for “Status” on the Commission page.','commStatuses',DEF_COMM_ST,{count:n=>Object.values(S.commissions).filter(c=>c.status===n).length,rename:(o,n)=>{const now=new Date().toISOString();for(const c of Object.values(S.commissions))if(c.status===o){const x={...c,status:n,log:[...(c.log||[]),{t:now,by:S.me,m:'status renamed from '+o+' to '+n+' in Admin'}]};S.commissions[c.id]=x;write('commissions/'+c.id,r=>r.set(x))}}}));
+v.append(listEditor('Employees','Names used on the Attendance page.','employees',[],{count:n=>Object.values(S.attendance).filter(x=>x.employee===n).length,rename:(o,n)=>{for(const x of Object.values(S.attendance))if(x.employee===o){const y={...x,employee:n};S.attendance[x.id]=y;write('attendance/'+x.id,r=>r.set(y))}}}));
+v.append(listEditor('Attendance types','Choices for “Type” when marking attendance.','attTypes',DEF_ATT_TYPES,{count:n=>Object.values(S.attendance).filter(x=>x.type===n).length,rename:(o,n)=>{for(const x of Object.values(S.attendance))if(x.type===o){const y={...x,type:n};S.attendance[x.id]=y;write('attendance/'+x.id,r=>r.set(y))}}}));
 v.append(listEditor('Payment accounts','Accounts a student can pay into, used in “+ Payment entry”.','payAccts',DEF_PAY_ACCTS,{}));}
 
 /* ---------- routing & data ---------- */
@@ -547,7 +578,7 @@ async function start(){const {data:{session}}=await sb.auth.getSession();if(!ses
   const done=k=>{first[k]=true;if(Object.values(first).every(Boolean)&&!S.loaded){S.loaded=true;S.err='';clearTimeout(timer)}render()};
   const fail=e=>{clearTimeout(timer);S.err='Could not load data: '+(e&&e.message||'unknown error');console.error(e);render(true)};
   const coll=(name)=>db.collection(name).onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S[name]=m;done(name)},fail);
-  coll('students');coll('tasks');coll('accounts');if(isOwner())db.collection('commissions').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.commissions=m;render()},e=>console.error(e));
+  coll('students');coll('tasks');coll('accounts');if(isOwner())db.collection('commissions').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.commissions=m;render()},e=>console.error(e));if(isOwner())db.collection('attendance').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.attendance=m;render()},e=>console.error(e));
   db.doc('settings/main').onSnapshot(d=>{S.settings=d.exists?d.data():{};done('settings')},fail);
   render(true)}
 if(!sb){document.getElementById('view').textContent='Could not load. Check your internet connection and reload.'}
