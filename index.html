@@ -422,7 +422,7 @@ const isClosed=st=>/done|complete|closed|cancel|finish/i.test(st||'');
 const tKind=t=>t.kind||(t.due?'reminder':'task');
 const tStatus=t=>t.status||(t.done?(taskSts(tKind(t)).find(isClosed)||'Done'):(taskSts(tKind(t)).find(x=>!isClosed(x))||taskSts(tKind(t))[0]));
 function setTaskStatus(id,t,st){const rec={...t,kind:tKind(t),status:st,done:isClosed(st),updatedAt:new Date().toISOString(),updatedBy:S.me};S.tasks[id]=rec;write('tasks/'+id,r=>r.set(rec));setTimeout(()=>render(true),200)}
-function taskDialog(t,kind){t=t||{};kind=kind||tKind(t);const isRem=kind==='reminder';const studs=Object.entries(S.students).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+function taskDialog(t,kind){t=t||{};if(t.id&&!isOwner()){toast('Only the owner can edit a task or reminder once it\u2019s created. You can still change its status.');return}kind=kind||tKind(t);const isRem=kind==='reminder';const studs=Object.entries(S.students).sort((a,b)=>a[1].name.localeCompare(b[1].name));
 const sts=[...new Set([...taskSts(kind),...(t.status?[t.status]:[])])];const cur=t.id?tStatus(t):(sts.find(x=>!isClosed(x))||sts[0]);
 const dd=(t.due||'').split('T');
 modal(t.id?(isRem?'Edit reminder':'Edit task'):(isRem?'Add reminder':'Add task'),h('div',{class:'stackv'},h('label',{class:'fld',style:'flex:none'},isRem?'Reminder':'Task',h('input',{class:'in',name:'title',required:true,value:t.title||''})),h('div',{class:'grid2'},
