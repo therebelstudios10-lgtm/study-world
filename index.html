@@ -134,7 +134,7 @@ const coreIdx=k=>STATUSES.indexOf(coreName(k));
 const isJRP=st=>!!st&&st===coreName('jrp');
 const DEF_COUNTRIES=[{name:'Australia',code:'AU'},{name:'New Zealand',code:'NZ'},{name:'United Kingdom',code:'UK'},{name:'Europe',code:'EU'}];
 const VIEWS=['students','new','student','accounts','tasks','commission','attendance','countries','admin'];
-const S={students:{},tasks:{},accounts:{},commissions:{},attendance:{},settings:{},me:'Owner',loaded:false,err:'',business:'onshore',view:'students',sel:null,tab:'overview',filter:'All',q:'',tf:'All',editId:null,pending:false,atab:'overview',pf:'To pay'};
+const S={students:{},tasks:{},accounts:{},commissions:{},attendance:{},refunds:{},settings:{},me:'Owner',loaded:false,err:'',business:'onshore',view:'students',sel:null,tab:'overview',filter:'All',q:'',tf:'All',editId:null,pending:false,atab:'overview',pf:'To pay'};
 let db=null;
 
 /* ---------- helpers ---------- */
@@ -358,7 +358,8 @@ function vAccounts(v){
 const fw=allFwd(),toPay=fw.filter(x=>x.p.status!=='Paid');
 v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Onshore \u00b7 owner only'),h('h1',null,'Accounts')),h('button',{class:'btn',onclick:()=>payEntry()},'+ Payment entry')));
 const atab=(k,l)=>h('a',{class:S.atab===k?'on':'',onclick:()=>{S.atab=k;render(true)}},l);
-v.append(h('div',{class:'tabs'},atab('overview','Overview'),atab('topay','Payments to make ('+toPay.length+')')));
+v.append(h('div',{class:'tabs'},atab('overview','Overview'),atab('topay','Payments to make ('+toPay.length+')'),atab('refunds','Refunds ('+Object.values(S.refunds).filter(x=>!/receiv|reject/i.test(x.status||'')).length+')')));
+if(S.atab==='refunds')return vRefunds(v);
 if(S.atab==='topay')return vToPay(v,fw);
 const rows=Object.entries(S.students).map(([id,s])=>{const a=S.accounts[id]||{};if(isJRP(s.status)){const j=jrpCalc(a);return{id,s,jrp:true,c:{client:0,rec:j.rec,pendStu:0,toCollege:0,paid:0,pendCol:0,profit:0,cash:j.cash,bank:j.bank}}}return{id,s,c:calc(a,s)}}).sort((a,b)=>a.s.name.localeCompare(b.s.name));
 const T=rows.reduce((t,r)=>{for(const k of ['client','rec','pendStu','toCollege','paid','pendCol','profit','cash','bank'])t[k]+=r.c[k];return t},{client:0,rec:0,pendStu:0,toCollege:0,paid:0,pendCol:0,profit:0,cash:0,bank:0});
@@ -529,6 +530,40 @@ const pill=t=>h('span',{class:'pill s'+(Math.max(0,types.indexOf(t))%6)},t||'—
 v.append(h('div',{class:'card scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,h('th',null,'Date'),h('th',null,'Employee'),h('th',null,'Type'),h('th',null,'Time'),h('th',{class:'n'},'Minutes'),h('th',null,'Notes'),h('th',null,''))),
 h('tbody',null,rows.map(x=>h('tr',null,h('td',{class:'nw'},fdate(x.date)),h('td',{style:'font-weight:600'},x.employee),h('td',null,pill(x.type)),h('td',{class:'nw'},fmtTime(x.time)),h('td',{class:'n'},x.minutes===''||x.minutes==null?'':String(x.minutes)),h('td',{style:'font-size:13px'},x.notes||''),h('td',null,h('button',{class:'btn ghost sm',onclick:()=>attDialog(x)},'Edit'))))))))}
 
+/* ---------- refunds (owner only, inside Accounts) ---------- */
+const DEF_REF_ST=['Applied','Received','Rejected'];
+const refSt=()=>S.settings.refStatuses&&S.settings.refStatuses.length?S.settings.refStatuses:DEF_REF_ST;
+function refDialog(r0){const isNew=!r0;const rf=r0||{date:today(),status:refSt()[0]};const studs=Object.entries(S.students).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
+const sts=[...new Set([...refSt(),...(rf.status?[rf.status]:[])])];const insts=[...new Set([...(S.settings.colleges||[]),...(rf.institute?[rf.institute]:[])])].sort((a,b)=>a.localeCompare(b));
+const nw=h('input',{class:'in',name:'instNew',placeholder:'New institute name',style:'display:none;margin-top:6px'});
+const isel=h('select',{class:'in',name:'institute',onchange:e=>{nw.style.display=e.target.value==='__new'?'':'none';if(e.target.value==='__new')nw.focus()}},h('option',{value:''},'— Select —'),insts.map(x=>h('option',{value:x,selected:rf.institute===x},x)),h('option',{value:'__new'},'+ Add new institute…'));
+const ssel=h('select',{class:'in',name:'studentId',onchange:e=>{const s=S.students[e.target.value];if(s&&!isel.value&&inst(s)&&insts.includes(inst(s)))isel.value=inst(s)}},h('option',{value:''},'— Select student —'),studs.map(([id,s])=>h('option',{value:id,selected:rf.studentId===id},s.name+(sids(s).length?' ('+sids(s).join(', ')+')':''))));
+const logBox=!isNew&&(rf.log||[]).length?h('div',{class:'stackv',style:'gap:6px;max-height:200px;overflow:auto;border-top:1px solid var(--line);padding-top:10px'},h('b',{style:'font-size:13px'},'Update log'),(rf.log||[]).slice().reverse().map(l=>h('div',{style:'font-size:13px'},h('b',null,l.by),' '+l.m,h('div',{class:'note',style:'font-size:12px'},fdt(l.t))))):null;
+modal(isNew?'New refund':'Refund',h('div',{class:'stackv'},h('div',{class:'grid2'},h('label',{class:'fld'},'Date',h('input',{class:'in',type:'date',name:'date',value:rf.date||''})),h('label',{class:'fld'},'Student',ssel),
+h('label',{class:'fld'},'Institute',isel,nw),h('label',{class:'fld'},'Amount',h('input',{class:'in',type:'number',step:'any',inputmode:'decimal',name:'amount',value:rf.amount??''})),
+h('label',{class:'fld'},'Status',h('select',{class:'in',name:'status'},sts.map(x=>h('option',{value:x,selected:rf.status===x},x))))),
+h('label',{class:'fld',style:'flex:none'},'Notes',h('textarea',{class:'in',name:'notes',rows:3},rf.notes||'')),logBox,
+!isNew?h('button',{type:'button',class:'btn danger sm',style:'align-self:flex-start',onclick:()=>{document.getElementById('modal').innerHTML='';confirmBox('Delete this refund entry? This cannot be undone.','Delete',()=>{delete S.refunds[rf.id];write('refunds/'+rf.id,r=>r.delete());render(true);toast('Deleted')})}},'Delete entry'):null),
+form=>{const g=n=>fv(form,n);let ins=g('institute');if(ins==='__new'){ins=g('instNew').trim();if(!ins){toast('Type the new institute name.');return false}if(!(S.settings.colleges||[]).includes(ins)){saveSettings({...S.settings,colleges:[...(S.settings.colleges||[]),ins].sort((a,b)=>a.localeCompare(b))})}}
+if(!g('studentId')){toast('Choose a student.');return false}if(g('amount')===''){toast('Enter the amount.');return false}
+const now=new Date().toISOString();const sName=(S.students[g('studentId')]||{}).name||'';const n={...rf,id:rf.id||uid(),date:g('date'),studentId:g('studentId'),studentName:sName,institute:ins,amount:num(g('amount')),status:g('status'),notes:g('notes'),updatedAt:now,updatedBy:S.me};
+const ch=[];if(isNew)ch.push('created it ('+money(n.amount)+', '+n.status+')');else{if(rf.status!==n.status)ch.push('changed status from '+(rf.status||'—')+' to '+n.status);if(num(rf.amount)!==n.amount)ch.push('changed amount from '+money(num(rf.amount))+' to '+money(n.amount));if((rf.institute||'')!==n.institute)ch.push('changed institute to '+(n.institute||'—'));if((rf.studentId||'')!==n.studentId)ch.push('changed student to '+sName);if((rf.date||'')!==n.date)ch.push('changed date to '+(fdate(n.date)||'—'));if((rf.notes||'')!==n.notes)ch.push('updated notes')}
+if(!ch.length){toast('No changes');return}n.log=[...(rf.log||[]),...ch.map(m=>({t:now,by:S.me,m}))].slice(-100);
+S.refunds[n.id]=n;write('refunds/'+n.id,r=>r.set(n));render(true);toast('Saved')},isNew?'Add':'Save')}
+function vRefunds(v){const all=Object.values(S.refunds).sort((a,b)=>(b.date||'').localeCompare(a.date||''));const F=S.rf||(S.rf={st:'All',q:''});
+const sts=[...new Set([...refSt(),...all.map(x=>x.status).filter(Boolean)])];
+v.append(h('div',{class:'rowf',style:'justify-content:space-between;align-items:center;margin-bottom:12px'},h('div',{class:'chips',style:'margin:0'},['All',...sts].map(x=>h('button',{class:'chip'+(F.st===x?' on':''),onclick:()=>{F.st=x;render(true)}},x+' ('+(x==='All'?all.length:all.filter(r=>r.status===x).length)+')'))),h('button',{class:'btn',onclick:()=>refDialog()},'+ New refund')));
+v.append(h('input',{class:'in',style:'margin-bottom:12px',placeholder:'Search student or institute…','aria-label':'Search refunds',value:F.q,oninput:e=>{F.q=e.target.value;clearTimeout(F.t);F.t=setTimeout(()=>render(true),250)}}));
+const nm=r=>((S.students[r.studentId]||{}).name||r.studentName||'');
+const rows=all.filter(r=>(F.st==='All'||r.status===F.st)&&(!F.q||(nm(r)+' '+(r.institute||'')).toLowerCase().includes(F.q.toLowerCase())));
+const tot=rows.reduce((a,r)=>a+num(r.amount),0);
+v.append(h('div',{class:'tiles',style:'margin-bottom:16px'},h('div',{class:'card tile'},h('span',null,'Total shown'),h('b',null,money(tot))),...sts.map(x=>h('div',{class:'card tile'},h('span',null,x),h('b',null,money(rows.filter(r=>r.status===x).reduce((a,r)=>a+num(r.amount),0)))))));
+if(!rows.length){v.append(h('div',{class:'card empty'},all.length?'No refunds match.':'No refunds yet. Add one with “+ New refund”.'));return}
+const pill=st=>h('span',{class:'pill '+(/receiv/i.test(st)?'s4':/reject/i.test(st)?'s5':'s1')},st||'—');
+v.append(h('div',{class:'card scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,h('th',null,'Date'),h('th',null,'Student'),h('th',null,'Institute'),h('th',{class:'n'},'Amount'),h('th',null,'Status'),h('th',null,'Notes'),h('th',null,''))),
+h('tbody',null,rows.map(r=>h('tr',null,h('td',{class:'nw'},fdate(r.date)),h('td',null,S.students[r.studentId]?h('a',{style:'font-weight:600',onclick:()=>go('student',r.studentId)},nm(r)):h('b',null,nm(r)||'—')),h('td',null,r.institute||'—'),h('td',{class:'n'},money(num(r.amount))),h('td',null,pill(r.status)),h('td',{style:'font-size:13px'},r.notes||'',r.updatedAt?h('div',{class:'note',style:'font-size:12px'},'Updated '+fdt(r.updatedAt)+' by '+(r.updatedBy||'')):null),h('td',null,h('button',{class:'btn ghost sm',onclick:()=>refDialog(r)},'Open')))),
+h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td'),h('td',{class:'n'},money(tot)),h('td'),h('td'),h('td'))))))}
+
 /* ---------- admin (owner only) ---------- */
 function saveSettings(next){S.settings=next;write('settings/main',r=>r.set(next));render(true)}
 function renameEverywhere(oldN,newN){for(const [id,s] of Object.entries(S.students)){let ch=false;const n={...s};
@@ -565,6 +600,7 @@ v.append(listEditor('Reminder statuses','Choices for “Status” on reminders. 
 v.append(listEditor('Commission statuses','Choices for “Status” on the Commission page.','commStatuses',DEF_COMM_ST,{unit:['entry','entries'],count:n=>Object.values(S.commissions).filter(c=>c.status===n).length,rename:(o,n)=>{const now=new Date().toISOString();for(const c of Object.values(S.commissions))if(c.status===o){const x={...c,status:n,log:[...(c.log||[]),{t:now,by:S.me,m:'status renamed from '+o+' to '+n+' in Admin'}]};S.commissions[c.id]=x;write('commissions/'+c.id,r=>r.set(x))}}}));
 v.append(listEditor('Employees','Names used on the Attendance page.','employees',[],{unit:['entry','entries'],count:n=>Object.values(S.attendance).filter(x=>x.employee===n).length,rename:(o,n)=>{for(const x of Object.values(S.attendance))if(x.employee===o){const y={...x,employee:n};S.attendance[x.id]=y;write('attendance/'+x.id,r=>r.set(y))}}}));
 v.append(listEditor('Attendance types','Choices for “Type” when marking attendance.','attTypes',DEF_ATT_TYPES,{unit:['entry','entries'],count:n=>Object.values(S.attendance).filter(x=>x.type===n).length,rename:(o,n)=>{for(const x of Object.values(S.attendance))if(x.type===o){const y={...x,type:n};S.attendance[x.id]=y;write('attendance/'+x.id,r=>r.set(y))}}}));
+v.append(listEditor('Refund statuses','Choices for “Status” on Accounts → Refunds.','refStatuses',DEF_REF_ST,{keepOrder:1,unit:['refund','refunds'],count:n=>Object.values(S.refunds).filter(x=>x.status===n).length,rename:(o,n)=>{const now=new Date().toISOString();for(const x of Object.values(S.refunds))if(x.status===o){const y={...x,status:n,log:[...(x.log||[]),{t:now,by:S.me,m:'status renamed from '+o+' to '+n+' in Admin'}]};S.refunds[x.id]=y;write('refunds/'+x.id,r=>r.set(y))}}}));
 v.append(listEditor('Payment accounts','Accounts a student can pay into, used in “+ Payment entry”.','payAccts',DEF_PAY_ACCTS,{}));}
 
 /* ---------- routing & data ---------- */
@@ -606,7 +642,7 @@ async function start(){const {data:{session}}=await sb.auth.getSession();if(!ses
   const done=k=>{first[k]=true;if(Object.values(first).every(Boolean)&&!S.loaded){S.loaded=true;S.err='';clearTimeout(timer)}render()};
   const fail=e=>{clearTimeout(timer);S.err='Could not load data: '+(e&&e.message||'unknown error');console.error(e);render(true)};
   const coll=(name)=>db.collection(name).onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S[name]=m;done(name)},fail);
-  coll('students');coll('tasks');coll('accounts');if(isOwner())db.collection('commissions').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.commissions=m;render()},e=>console.error(e));if(isOwner())db.collection('attendance').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.attendance=m;render()},e=>console.error(e));
+  coll('students');coll('tasks');coll('accounts');if(isOwner())db.collection('commissions').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.commissions=m;render()},e=>console.error(e));if(isOwner())db.collection('attendance').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.attendance=m;render()},e=>console.error(e));if(isOwner())db.collection('refunds').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.refunds=m;render()},e=>console.error(e));
   db.doc('settings/main').onSnapshot(d=>{S.settings=d.exists?d.data():{};done('settings')},fail);
   render(true)}
 if(!sb){document.getElementById('view').textContent='Could not load. Check your internet connection and reload.'}
