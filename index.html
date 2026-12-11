@@ -55,10 +55,10 @@ main{flex:1;width:100%;max-width:1440px;margin:0 auto;padding:24px 28px 60px}
     <div class="logo"><span class="mark">SW</span>Study World</div>
     <div><div class="lbl">BUSINESS</div><div class="seg" id="seg1"><button data-b="onshore" class="on">Onshore</button><button data-b="offshore">Offshore</button></div></div>
     <nav class="nav" id="nav1"></nav>
-    <div class="who"><div id="who1">Loading…</div><a class="instbtn" style="display:none;color:#fde68a;font-size:13px;font-weight:600;margin-right:12px">Install app</a><a id="out1" style="color:#94a3b8;font-size:13px;display:none">Sign out</a></div>
+    <div class="who"><div id="who1">Loading…</div><a class="alarmbtn" style="color:#fde68a;font-size:13px;font-weight:600;margin-right:12px;cursor:pointer">&#128276; Turn on alarms</a><a class="instbtn" style="display:none;color:#fde68a;font-size:13px;font-weight:600;margin-right:12px">Install app</a><a id="out1" style="color:#94a3b8;font-size:13px;display:none">Sign out</a></div>
   </aside>
   <div style="flex:1;display:flex;flex-direction:column">
-    <div class="mtop"><div class="row"><span style="display:flex;gap:8px;align-items:center"><span class="mark">SW</span>Study World</span><span style="display:flex;gap:10px;align-items:center"><a class="instbtn" style="display:none;color:#fde68a;font-size:12px;font-weight:600">Install</a><span id="who2" style="font-size:12px;font-weight:500;color:#cbd5e1"></span><a id="out2" style="color:#94a3b8;font-size:12px;font-weight:500;display:none">Sign out</a></span></div><div class="seg" id="seg2"><button data-b="onshore" class="on">Onshore</button><button data-b="offshore">Offshore</button></div></div>
+    <div class="mtop"><div class="row"><span style="display:flex;gap:8px;align-items:center"><span class="mark">SW</span>Study World</span><span style="display:flex;gap:10px;align-items:center"><a class="alarmbtn" data-short="1" style="color:#fde68a;font-size:12px;font-weight:600;cursor:pointer">&#128276;</a><a class="instbtn" style="display:none;color:#fde68a;font-size:12px;font-weight:600">Install</a><span id="who2" style="font-size:12px;font-weight:500;color:#cbd5e1"></span><a id="out2" style="color:#94a3b8;font-size:12px;font-weight:500;display:none">Sign out</a></span></div><div class="seg" id="seg2"><button data-b="onshore" class="on">Onshore</button><button data-b="offshore">Offshore</button></div></div>
     <main id="view"><p style="color:var(--mut)">Loading your data…</p></main>
   </div>
 </div>
@@ -476,7 +476,7 @@ h('td',null,p.status==='Paid'?h('span',{class:'pill s4'},'Paid'+(p.paidDate?' ·
 h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td'),h('td'),h('td',{class:'n'},money(tot)),h('td'),h('td'),h('td'))))))}
 
 /* ---------- tasks ---------- */
-const DEF_TASK_ST=['To do','In progress','Done'],DEF_REM_ST=['Scheduled','Done','Cancelled'];
+const DEF_TASK_ST=['To do','In progress','Done'],DEF_REM_ST=['Scheduled','Under process','Done','Cancelled'];
 const taskSts=k=>{const key=k==='reminder'?'remStatuses':'taskStatuses';const l=S.settings[key];return l&&l.length?l:(k==='reminder'?DEF_REM_ST:DEF_TASK_ST)};
 const isClosed=st=>/done|complete|closed|cancel|finish/i.test(st||'');
 const tKind=t=>t.kind||(t.due?'reminder':'task');
@@ -486,7 +486,7 @@ function taskDialog(t,kind){t=t||{};if(t.id&&!isOwner()){toast('Only the owner c
 const sts=[...new Set([...taskSts(kind),...(t.status?[t.status]:[])])];const cur=t.id?tStatus(t):(sts.find(x=>!isClosed(x))||sts[0]);
 const dd=(t.due||'').split('T');
 modal(t.id?(isRem?'Edit reminder':'Edit task'):(isRem?'Add reminder':'Add task'),h('div',{class:'stackv'},h('label',{class:'fld',style:'flex:none'},isRem?'Reminder':'Task',h('input',{class:'in',name:'title',required:true,value:t.title||''})),h('div',{class:'grid2'},
-h('label',{class:'fld'},'For',h('select',{class:'in',name:'who'},['Owner','Renu','Both'].map(x=>h('option',{selected:(t.who||(S.me==='Owner'?'Renu':'Owner'))===x},x)))),
+h('label',{class:'fld'},'For',h('select',{class:'in',name:'who'},['Owner','Renu','Both'].map(x=>h('option',{selected:(t.who||'Both')===x},x)))),
 h('label',{class:'fld'},'Status',h('select',{class:'in',name:'status'},sts.map(x=>h('option',{value:x,selected:cur===x},x)))),
 isRem?h('label',{class:'fld'},'Date',h('input',{class:'in',type:'date',name:'dueDate',value:dd[0]||today()})):null,isRem?h('div',{class:'fld'},'Time',timePick('dueTime',dd[1]||'10:00')):null,
 h('label',{class:'fld'},'Student (optional)',h('select',{class:'in',name:'studentId'},h('option',{value:''},'—'),studs.map(([id,s])=>h('option',{value:id,selected:t.studentId===id},s.name))))),
@@ -623,6 +623,30 @@ v.append(h('div',{class:'card scroll'},h('table',{class:'stack'},h('thead',null,
 h('tbody',null,rows.map(r=>h('tr',null,h('td',{class:'nw'},fdate(r.date)),h('td',null,S.students[r.studentId]?h('a',{style:'font-weight:600',onclick:()=>go('student',r.studentId)},nm(r)):h('b',null,nm(r)||'—')),h('td',null,r.institute||'—'),h('td',{class:'n'},money(num(r.amount))),h('td',null,pill(r.status)),h('td',{style:'font-size:13px'},r.notes||'',r.updatedAt?h('div',{class:'note',style:'font-size:12px'},'Updated '+fdt(r.updatedAt)+' by '+(r.updatedBy||'')):null),h('td',null,h('button',{class:'btn ghost sm',onclick:()=>refDialog(r)},'Open')))),
 h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td'),h('td',{class:'n'},money(tot)),h('td'),h('td'),h('td'))))))}
 
+/* ---------- alarms for tasks & reminders ---------- */
+const AL={ctx:null,known:null};
+function audioCtx(){try{if(!AL.ctx)AL.ctx=new (window.AudioContext||window.webkitAudioContext)();if(AL.ctx.state==='suspended')AL.ctx.resume();return AL.ctx}catch(e){return null}}
+addEventListener('pointerdown',()=>audioCtx(),{once:true});
+function tone(seq){const c=audioCtx();if(!c)return;let t=c.currentTime+0.03;for(const [f,d,g] of seq){if(f){const o=c.createOscillator(),gn=c.createGain();o.type='triangle';o.frequency.value=f;gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(g||0.5,t+0.02);gn.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(gn);gn.connect(c.destination);o.start(t);o.stop(t+d+0.05)}t+=d}}
+const SOUNDS={task:[[784,.2],[1047,.45]],rem:[[523,.16],[659,.16],[784,.16],[1047,.5]],due:[[988,.22],[0,.1],[988,.22],[0,.1],[988,.22],[0,.45],[988,.22],[0,.1],[988,.22],[0,.1],[988,.5]]};
+function notify(title,body){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const o={body,tag:'sw-'+Date.now(),renotify:true,icon:'icon-192.png',badge:'icon-192.png'};if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(title,o):new Notification(title,o)).catch(()=>{});else new Notification(title,o)}catch(e){}}
+function alarmBar(kind,title,body){let bar=document.getElementById('alarmbar');if(!bar){bar=h('div',{id:'alarmbar',style:'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:40;width:min(560px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px'});document.body.append(bar)}
+const col=kind==='due'?'#dc2626':kind==='rem'?'#4f46e5':'#ea580c';
+const card=h('div',{style:'background:var(--card);border-left:6px solid '+col+';border-radius:12px;box-shadow:0 14px 40px -10px rgba(15,23,42,.5);padding:12px 14px;display:flex;gap:12px;align-items:center'},h('div',{style:'flex:1;min-width:0'},h('div',{style:'font-weight:700;color:'+col},title),h('div',{class:'note',style:'color:var(--ink)'},body)),
+h('button',{class:'btn sm',style:'background:'+col,onclick:()=>{card.remove();S.view='tasks';location.hash='tasks';render(true)}},'Open'),h('button',{class:'btn ghost sm',onclick:()=>card.remove()},'OK'));bar.append(card)}
+function alarm(kind,title,body){tone(SOUNDS[kind]);try{navigator.vibrate&&navigator.vibrate(kind==='due'?[300,150,300,150,600]:[200,100,200])}catch(e){}notify(title,body);alarmBar(kind,title,body)}
+const forMe=t=>!t.who||t.who==='Both'||t.who===S.me;
+function taskWatch(m){const ids=Object.keys(m);if(AL.known===null){AL.known=new Set(ids);return}
+for(const id of ids){if(AL.known.has(id))continue;AL.known.add(id);const t=m[id];if(!t||t.by===S.me||!forMe(t))continue;const rem=tKind(t)==='reminder';const tm=(t.due||'').split('T');
+alarm(rem?'rem':'task',(rem?'New reminder':'New task')+' from '+(t.by||'someone'),t.title+(rem&&t.due?' · '+fdate(tm[0])+(tm[1]?' '+fmtTime(tm[1]):''):''))}}
+function dueCheck(){if(!S.loaded)return;const now=nowLocal();for(const [id,t] of Object.entries(S.tasks)){if(tKind(t)!=='reminder'||!t.due||t.due>now||!forMe(t))continue;const st=tStatus(t);if(isClosed(st))continue;
+const every=/process|progress/i.test(st)?3*3600e3:3600e3;let last=null;try{last=JSON.parse(localStorage.getItem('swAl_'+id)||'null')}catch(e){}
+if(last&&last.due===t.due&&Date.now()-last.t<every)continue;const tm=t.due.split('T');
+alarm('due','⏰ Reminder due: '+t.title,fdate(tm[0])+(tm[1]?' '+fmtTime(tm[1]):'')+' · '+st+(every>3600e3?' · repeats every 3 hours':' · repeats every hour until done'));try{localStorage.setItem('swAl_'+id,JSON.stringify({due:t.due,t:Date.now()}))}catch(e){}}}
+setInterval(dueCheck,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(dueCheck,1500)});
+function enableAlarms(){audioCtx();const done=()=>{tone(SOUNDS.task);setTimeout(()=>tone(SOUNDS.rem),900);toast('Alarms are on for this device');drawAlarmBtns()};if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(done,done);else done()}
+function drawAlarmBtns(){for(const b of document.querySelectorAll('.alarmbtn')){const on='Notification' in window&&Notification.permission==='granted';b.textContent=b.dataset.short?(on?'\ud83d\udd14\u2713':'\ud83d\udd14'):(on?'\ud83d\udd14 Alarms on':'\ud83d\udd14 Turn on alarms');b.title=on?'Alarms are on for this device':'Turn on alarms for this device';b.onclick=enableAlarms}}
+
 /* ---------- admin (owner only) ---------- */
 function saveSettings(next){S.settings=next;write('settings/main',r=>r.set(next));render(true)}
 function renameEverywhere(oldN,newN){for(const [id,s] of Object.entries(S.students)){let ch=false;const n={...s};
@@ -670,7 +694,7 @@ const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
 function makeDb(){
   const coll=t=>({onSnapshot(next,err){const m=new Map();const emit=()=>next({docs:[...m].map(([id,data])=>({id,exists:true,data:()=>data}))});
     sb.channel('rt-'+t+'-'+uid()).on('postgres_changes',{event:'*',schema:'public',table:t},p=>{if(p.eventType==='DELETE'){if(p.old&&p.old.id)m.delete(p.old.id)}else if(p.new&&p.new.id)m.set(p.new.id,p.new.data);emit()}).subscribe();
-    sb.from(t).select('id,data').limit(5000).then(({data,error})=>{if(error){err&&err(error);return}for(const r of data)m.set(r.id,r.data);emit()});return()=>{}}});
+    const load=()=>sb.from(t).select('id,data').limit(5000).then(({data,error})=>{if(error){err&&err(error);return}m.clear();for(const r of data)m.set(r.id,r.data);emit()});load();(window.__reload=window.__reload||[]).push(load);return()=>{}}});
   return{collection:coll,doc(path){const [t,id]=path.split('/');return{
     async set(data){const {error}=await sb.from(t).upsert({id,data,updated_at:new Date().toISOString(),updated_by:S.me});if(error)throw error},
     async delete(){const {error}=await sb.from(t).delete().eq('id',id);if(error)throw error},
@@ -694,14 +718,14 @@ let started=false;
 async function start(){const {data:{session}}=await sb.auth.getSession();if(!session){loginView();return}if(S.recovery){newPwView();return}if(started)return;
   const email=session.user.email||'';const {data:team}=await sb.from('team').select('name').ilike('email',email).maybeSingle();
   if(!team){await sb.auth.signOut();loginView({text:email+' is not on the Study World team. Ask the owner to add you.'});return}
-  started=true;S.me=team.name;db=makeDb();document.querySelector('.side').style.visibility='';
+  started=true;S.me=team.name;setTimeout(drawAlarmBtns,0);db=makeDb();document.querySelector('.side').style.visibility='';
   for(const id of ['out1','out2']){const o=document.getElementById(id);o.style.display='';o.onclick=async()=>{await sb.auth.signOut();location.reload()}}
   let first={students:false,tasks:false,accounts:false,settings:false};
   const timer=setTimeout(()=>{if(!S.loaded){S.err='Your data can’t be reached yet. Check your internet connection.';render(true)}},10000);
   const done=k=>{first[k]=true;if(Object.values(first).every(Boolean)&&!S.loaded){S.loaded=true;S.err='';clearTimeout(timer)}render()};
   const fail=e=>{clearTimeout(timer);S.err='Could not load data: '+(e&&e.message||'unknown error');console.error(e);render(true)};
-  const coll=(name)=>db.collection(name).onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S[name]=m;done(name)},fail);
-  coll('students');coll('tasks');coll('accounts');if(isOwner())db.collection('commissions').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.commissions=m;render()},e=>console.error(e));if(isOwner())db.collection('attendance').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.attendance=m;render()},e=>console.error(e));if(isOwner())db.collection('refunds').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.refunds=m;render()},e=>console.error(e));
+  const coll=(name)=>db.collection(name).onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S[name]=m;if(name==='tasks')taskWatch(m);done(name)},fail);
+  coll('students');coll('tasks');coll('accounts');if(!window.__syncOn){window.__syncOn=1;const again=()=>{for(const f of window.__reload||[])f()};document.addEventListener('visibilitychange',()=>{if(!document.hidden)again()});addEventListener('focus',again);addEventListener('online',again);setInterval(again,60000)}if(isOwner())db.collection('commissions').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.commissions=m;render()},e=>console.error(e));if(isOwner())db.collection('attendance').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.attendance=m;render()},e=>console.error(e));if(isOwner())db.collection('refunds').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.refunds=m;render()},e=>console.error(e));
   db.doc('settings/main').onSnapshot(d=>{S.settings=d.exists?d.data():{};done('settings')},fail);
   render(true)}
 if(!sb){document.getElementById('view').textContent='Could not load. Check your internet connection and reload.'}
