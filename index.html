@@ -167,8 +167,15 @@ tr.tot td{background:color-mix(in srgb,var(--pb) 14%,var(--card))!important;colo
 .tiles>.tile:nth-child(8){background:linear-gradient(135deg,light-dark(#ffedd5,#4a2a10),light-dark(#fed7aa,#3a210c));border-left-color:#ea580c}
 .tiles>.tile:nth-child(9){background:linear-gradient(135deg,light-dark(#cffafe,#0f3740),light-dark(#a5f3fc,#0b2c33));border-left-color:#0891b2}
 .tile span{color:light-dark(#334155,#cbd5e1)}
-.tabs a.on{color:var(--pa);border-color:var(--pb)}
-.tabs a:hover{color:var(--pa)}
+.tabs{gap:10px;border-bottom:none;padding:4px 2px 6px}
+.tabs a{--c:#6366f1;--c2:#8b5cf6;padding:9px 18px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent);color:light-dark(color-mix(in srgb,var(--c) 80%,#000),color-mix(in srgb,var(--c) 55%,#fff));transition:transform .15s,box-shadow .15s,background .15s}
+.tabs a:nth-child(5n+1){--c:#6366f1;--c2:#a855f7}
+.tabs a:nth-child(5n+2){--c:#10b981;--c2:#0ea5e9}
+.tabs a:nth-child(5n+3){--c:#f59e0b;--c2:#ef4444}
+.tabs a:nth-child(5n+4){--c:#ec4899;--c2:#8b5cf6}
+.tabs a:nth-child(5n+5){--c:#06b6d4;--c2:#3b82f6}
+.tabs a:hover{transform:translateY(-2px);background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:0 6px 16px -6px var(--c)}
+.tabs a.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,var(--c),var(--c2));box-shadow:0 8px 20px -8px var(--c)}
 .task{transition:background .12s}.task:hover{background:var(--pt)}
 .code{background:linear-gradient(135deg,var(--pa),var(--pb));color:#fff}
 .av{box-shadow:0 0 0 2px var(--card),0 0 0 3px color-mix(in srgb,currentColor 0%,var(--pb))}
