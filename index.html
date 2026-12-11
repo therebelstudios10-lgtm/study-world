@@ -479,9 +479,10 @@ h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td'),h('td'),h('td',{class:
 const DEF_TASK_ST=['To do','In progress','Done'],DEF_REM_ST=['Scheduled','Under process','Done','Cancelled'];
 const taskSts=k=>{const key=k==='reminder'?'remStatuses':'taskStatuses';const l=S.settings[key];return l&&l.length?l:(k==='reminder'?DEF_REM_ST:DEF_TASK_ST)};
 const isClosed=st=>/done|complete|closed|cancel|finish/i.test(st||'');
+const recentClosed=t=>{const w=t.closedAt||t.updatedAt||t.createdAt;return !!w&&Date.now()-Date.parse(w)<3*864e5};
 const tKind=t=>t.kind||(t.due?'reminder':'task');
 const tStatus=t=>t.status||(t.done?(taskSts(tKind(t)).find(isClosed)||'Done'):(taskSts(tKind(t)).find(x=>!isClosed(x))||taskSts(tKind(t))[0]));
-function setTaskStatus(id,t,st){const rec={...t,kind:tKind(t),status:st,done:isClosed(st),updatedAt:new Date().toISOString(),updatedBy:S.me};S.tasks[id]=rec;write('tasks/'+id,r=>r.set(rec));setTimeout(()=>render(true),200)}
+function setTaskStatus(id,t,st){const now=new Date().toISOString();const rec={...t,kind:tKind(t),status:st,done:isClosed(st),closedAt:isClosed(st)?(t.closedAt||now):'',updatedAt:now,updatedBy:S.me};S.tasks[id]=rec;write('tasks/'+id,r=>r.set(rec));setTimeout(()=>render(true),200)}
 function taskDialog(t,kind){t=t||{};if(t.id&&!isOwner()){toast('Only the owner can edit a task or reminder once it\u2019s created. You can still change its status.');return}kind=kind||tKind(t);const isRem=kind==='reminder';const studs=Object.entries(S.students).sort((a,b)=>a[1].name.localeCompare(b[1].name));
 const sts=[...new Set([...taskSts(kind),...(t.status?[t.status]:[])])];const cur=t.id?tStatus(t):(sts.find(x=>!isClosed(x))||sts[0]);
 const dd=(t.due||'').split('T');
@@ -491,7 +492,7 @@ h('label',{class:'fld'},'Status',h('select',{class:'in',name:'status'},sts.map(x
 isRem?h('label',{class:'fld'},'Date',h('input',{class:'in',type:'date',name:'dueDate',value:dd[0]||today()})):null,isRem?h('div',{class:'fld'},'Time',timePick('dueTime',dd[1]||'10:00')):null,
 h('label',{class:'fld'},'Student (optional)',h('select',{class:'in',name:'studentId'},h('option',{value:''},'—'),studs.map(([id,s])=>h('option',{value:id,selected:t.studentId===id},s.name))))),
 t.id?h('button',{type:'button',class:'btn danger sm',style:'align-self:flex-start',onclick:()=>{document.getElementById('modal').innerHTML='';confirmBox('Delete this '+(isRem?'reminder':'task')+'?','Delete',()=>{delete S.tasks[t.id];write('tasks/'+t.id,r=>r.delete());render(true)})}},'Delete '+(isRem?'reminder':'task')):null),
-form=>{const id=t.id||uid();const st=fv(form,'status');const tm=isRem?(readTime(form,'dueTime')||'09:00'):'';const rec={title:fv(form,'title'),kind,who:fv(form,'who'),due:isRem?(fv(form,'dueDate')||today())+'T'+tm:'',studentId:fv(form,'studentId'),status:st,done:isClosed(st),by:t.by||S.me,createdAt:t.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString(),updatedBy:S.me};if(!rec.title)return false;S.tasks[id]=rec;write('tasks/'+id,r=>r.set(rec));render(true);toast(t.id?'Saved':(isRem?'Reminder added':'Task added'))},t.id?'Save':(isRem?'Add reminder':'Add task'))}
+form=>{const id=t.id||uid();const st=fv(form,'status');const tm=isRem?(readTime(form,'dueTime')||'09:00'):'';const dueL=isRem?(fv(form,'dueDate')||today())+'T'+tm:'';const rec={title:fv(form,'title'),kind,who:fv(form,'who'),due:dueL,dueAt:dueL?new Date(dueL).toISOString():'',studentId:fv(form,'studentId'),status:st,done:isClosed(st),closedAt:isClosed(st)?(t.closedAt||new Date().toISOString()):'',by:t.by||S.me,createdAt:t.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString(),updatedBy:S.me};if(!rec.title)return false;S.tasks[id]=rec;write('tasks/'+id,r=>r.set(rec));render(true);toast(t.id?'Saved':(isRem?'Reminder added':'Task added'))},t.id?'Save':(isRem?'Add reminder':'Add task'))}
 function taskRow(id,t,col){const s=S.students[t.studentId];const k=tKind(t);const st=tStatus(t);const sts=[...new Set([...taskSts(k),st])];const closed=isClosed(st);const tm=(t.due||'').split('T');
 return h('div',{class:'task',style:'flex-wrap:wrap'},h('div',{style:'flex:1 1 200px;min-width:0'},h('a',{style:'font-weight:600;color:var(--ink);'+(closed?'text-decoration:line-through;color:var(--mut)':''),onclick:()=>taskDialog({id,...t})},t.title),h('div',{class:'note'},[s?s.name:'',t.by?'added by '+t.by:''].filter(Boolean).join(' · '))),
 k==='reminder'&&t.due?h('span',{style:'font-size:13px;font-weight:600;white-space:nowrap;color:'+(col||'var(--ink)')},fdate(tm[0])+(tm[1]?' '+fmtTime(tm[1]):'')):null,
@@ -500,7 +501,7 @@ h('span',{class:'pill '+(t.who==='Renu'?'s2':t.who==='Both'?'s4':'s1')},t.who))}
 function taskList(entries,compact){const now=nowLocal(),end=today()+'T23:59';const box=h('div',{class:'stackv'});
 const tasks=entries.filter(([,t])=>tKind(t)==='task'),rems=entries.filter(([,t])=>tKind(t)==='reminder');
 const sec=(title,col,items,empty)=>h('section',{class:'card',style:'overflow:hidden;border-top-color:'+col},h('h2',{style:'padding:13px 18px;font-size:15px;color:'+col},title+' · '+items.length),items.length?items.map(([id,t])=>taskRow(id,t,col)):h('div',{class:'note',style:'padding:0 18px 14px'},empty));
-const openT=tasks.filter(([,t])=>!isClosed(tStatus(t))).sort((a,b)=>(a[1].createdAt||'').localeCompare(b[1].createdAt||'')),doneT=tasks.filter(([,t])=>isClosed(tStatus(t)));
+const openT=tasks.filter(([,t])=>!isClosed(tStatus(t))).sort((a,b)=>(a[1].createdAt||'').localeCompare(b[1].createdAt||'')),doneT=tasks.filter(([,t])=>isClosed(tStatus(t))&&recentClosed(t));
 box.append(h('h2',{style:'margin:4px 0 -4px;font-size:18px'},'Tasks to do'));
 box.append(sec('Open','var(--ink)',openT,'No open tasks.'));if(doneT.length)box.append(sec('Completed','var(--mut)',doneT,''));
 box.append(h('h2',{style:'margin:10px 0 -4px;font-size:18px'},'Reminders'));
@@ -508,7 +509,7 @@ const sorted=rems.slice().sort((a,b)=>(a[1].due||'9').localeCompare(b[1].due||'9
 const groups=[['Overdue','var(--bad)',t=>t.due&&t.due<now],['Today','var(--warn)',t=>t.due&&t.due>=now&&t.due<=end],['Upcoming','var(--ink)',t=>!t.due||t.due>end]];let any=false;
 for(const [name,col,test] of groups){const items=op.filter(([,t])=>test(t));if(!items.length)continue;any=true;box.append(sec(name,col,items,''))}
 if(!any)box.append(h('div',{class:'card empty'},compact?'No reminders for this student.':'No upcoming reminders.'));
-const closedR=sorted.filter(([,t])=>isClosed(tStatus(t))).reverse();if(closedR.length)box.append(sec('Done / closed','var(--mut)',closedR,''));
+const closedR=sorted.filter(([,t])=>isClosed(tStatus(t))&&recentClosed(t)).reverse();if(closedR.length)box.append(sec('Done / closed','var(--mut)',closedR,''));
 return box}
 function vTasks(v){v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Shared between Owner and Renu'),h('h1',null,'Tasks & Reminders')),h('div',{class:'rowf'},h('button',{class:'btn',onclick:()=>taskDialog(null,'task')},'+ Add task'),h('button',{class:'btn',style:'background:linear-gradient(135deg,#0e7490,#6366f1)',onclick:()=>taskDialog(null,'reminder')},'+ Add reminder'))));
 const chips=h('div',{class:'chips'});for(const f of ['All','Mine','Renu’s','Owner’s'])chips.append(h('button',{class:'chip'+(S.tf===f?' on':''),onclick:()=>{S.tf=f;render(true)}},f));v.append(chips);
@@ -644,7 +645,10 @@ const every=/process|progress/i.test(st)?3*3600e3:3600e3;let last=null;try{last=
 if(last&&last.due===t.due&&Date.now()-last.t<every)continue;const tm=t.due.split('T');
 alarm('due','⏰ Reminder due: '+t.title,fdate(tm[0])+(tm[1]?' '+fmtTime(tm[1]):'')+' · '+st+(every>3600e3?' · repeats every 3 hours':' · repeats every hour until done'));try{localStorage.setItem('swAl_'+id,JSON.stringify({due:t.due,t:Date.now()}))}catch(e){}}}
 setInterval(dueCheck,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(dueCheck,1500)});
-function enableAlarms(){audioCtx();const done=()=>{tone(SOUNDS.task);setTimeout(()=>tone(SOUNDS.rem),900);toast('Alarms are on for this device');drawAlarmBtns()};if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(done,done);else done()}
+const VAPID='BCgyCBlDDhAeARDNk0DLNDOyJTvWa8nussqzG9T3ZJu2T0Nb6rkfrIzX7DRL9HaNi-eTRiONumPEMK_EHQcjZlI';
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function subscribePush(){try{if(!sb||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)||Notification.permission!=='granted')return false;const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});const j=s.toJSON();const {error}=await sb.from('push_subs').upsert({endpoint:j.endpoint,name:S.me,sub:j,ua:navigator.userAgent.slice(0,200),updated_at:new Date().toISOString()});if(error)throw error;return true}catch(e){console.error('push',e);return false}}
+function enableAlarms(){audioCtx();const done=()=>{tone(SOUNDS.task);setTimeout(()=>tone(SOUNDS.rem),900);drawAlarmBtns();subscribePush().then(ok=>toast(ok?'Alarms are on \u2014 this device will ring even when the app is closed':'Alarms are on while the app is open'))};if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(done,done);else done()}
 function drawAlarmBtns(){for(const b of document.querySelectorAll('.alarmbtn')){const on='Notification' in window&&Notification.permission==='granted';b.textContent=b.dataset.short?(on?'\ud83d\udd14\u2713':'\ud83d\udd14'):(on?'\ud83d\udd14 Alarms on':'\ud83d\udd14 Turn on alarms');b.title=on?'Alarms are on for this device':'Turn on alarms for this device';b.onclick=enableAlarms}}
 
 /* ---------- admin (owner only) ---------- */
@@ -718,7 +722,7 @@ let started=false;
 async function start(){const {data:{session}}=await sb.auth.getSession();if(!session){loginView();return}if(S.recovery){newPwView();return}if(started)return;
   const email=session.user.email||'';const {data:team}=await sb.from('team').select('name').ilike('email',email).maybeSingle();
   if(!team){await sb.auth.signOut();loginView({text:email+' is not on the Study World team. Ask the owner to add you.'});return}
-  started=true;S.me=team.name;setTimeout(drawAlarmBtns,0);db=makeDb();document.querySelector('.side').style.visibility='';
+  started=true;S.me=team.name;setTimeout(drawAlarmBtns,0);setTimeout(subscribePush,3000);db=makeDb();document.querySelector('.side').style.visibility='';
   for(const id of ['out1','out2']){const o=document.getElementById(id);o.style.display='';o.onclick=async()=>{await sb.auth.signOut();location.reload()}}
   let first={students:false,tasks:false,accounts:false,settings:false};
   const timer=setTimeout(()=>{if(!S.loaded){S.err='Your data can’t be reached yet. Check your internet connection.';render(true)}},10000);
