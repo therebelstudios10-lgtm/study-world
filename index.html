@@ -125,6 +125,7 @@ tr.tot td{font-weight:700;border-bottom:0}
 /* ---- colour refresh ---- */
 body{--pa:#0e7490;--pb:#06b6d4;--pt:light-dark(#e0f7fb,#0f2a36)}
 body[data-view=students],body[data-view=new],body[data-view=student]{--pa:#0e7490;--pb:#06b6d4;--pt:light-dark(#e0f7fb,#0f2a36)}
+body[data-view=leads]{--pa:#b45309;--pb:#f59e0b;--pt:light-dark(#fff4dc,#3a2a10)}
 body[data-view=accounts]{--pa:#15803d;--pb:#22c55e;--pt:light-dark(#e3f8ea,#10301f)}
 body[data-view=tasks]{--pa:#c2410c;--pb:#f59e0b;--pt:light-dark(#fff1e0,#3a2410)}
 body[data-view=commission]{--pa:#7c3aed;--pb:#c084fc;--pt:light-dark(#f1e9ff,#271a45)}
@@ -199,8 +200,8 @@ const coreName=k=>(stList().find(x=>x.core===k)||DEF_STATUSES.find(x=>x.core===k
 const coreIdx=k=>STATUSES.indexOf(coreName(k));
 const isJRP=st=>!!st&&st===coreName('jrp');
 const DEF_COUNTRIES=[{name:'Australia',code:'AU'},{name:'New Zealand',code:'NZ'},{name:'United Kingdom',code:'UK'},{name:'Europe',code:'EU'}];
-const VIEWS=['students','new','student','accounts','tasks','commission','attendance','countries','admin'];
-const S={students:{},tasks:{},accounts:{},commissions:{},attendance:{},refunds:{},settings:{},me:'Owner',loaded:false,err:'',business:'onshore',view:'students',sel:null,tab:'overview',filter:'All',q:'',tf:'All',editId:null,pending:false,atab:'overview',pf:'To pay'};
+const VIEWS=['students','new','student','leads','accounts','tasks','commission','attendance','countries','admin'];
+const S={students:{},tasks:{},accounts:{},commissions:{},attendance:{},refunds:{},leads:{},settings:{},me:'Owner',loaded:false,err:'',business:'onshore',view:'students',sel:null,tab:'overview',filter:'All',q:'',tf:'All',editId:null,pending:false,atab:'overview',pf:'To pay'};
 let db=null;
 
 /* ---------- helpers ---------- */
@@ -245,9 +246,9 @@ function netDue(p,acc){if(p.invoice===''||p.invoice==null)return null;const ds=g
 function myDue(){const end=today()+'T23:59';return Object.values(S.tasks).filter(t=>!t.done&&t.due&&t.due<=end&&(t.who===S.me||t.who==='Both')).length}
 
 /* ---------- shell ---------- */
-function shell(){const due=myDue();const items=[['students','Students',Object.values(S.students).length||''],['accounts','Accounts',''],['tasks','Tasks & Reminders',due],['commission','Commission',''],['attendance','Attendance',''],['countries','Countries',''],['admin','Admin','']].filter(x=>!['accounts','admin','commission','attendance'].includes(x[0])||isOwner());
+function shell(){const due=myDue();const items=[['students','Students',Object.values(S.students).length||''],['leads','Leads',Object.values(S.leads).length||''],['accounts','Accounts',''],['tasks','Tasks & Reminders',due],['commission','Commission',''],['attendance','Attendance',''],['countries','Countries',''],['admin','Admin','']].filter(x=>!['accounts','admin','commission','attendance'].includes(x[0])||isOwner());
 const n1=document.getElementById('nav1');n1.innerHTML='';for(const [v,l,c] of items){n1.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l,c?(v==='tasks'?h('span',{class:'badge'},c):h('span',{style:'font-size:12px;color:#94a3b8'},c)):null))}
-const n2=document.getElementById('nav2');n2.innerHTML='';for(const [v,l] of [['students','Students'],['accounts','Accounts'],['tasks','Tasks'+(due?' ('+due+')':'')],['commission','Comm.'],['attendance','Attend.'],['countries','Countries'],['admin','Admin']].filter(x=>!['accounts','admin','commission','attendance'].includes(x[0])||isOwner()))n2.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l));
+const n2=document.getElementById('nav2');n2.innerHTML='';for(const [v,l] of [['students','Students'],['leads','Leads'],['accounts','Accounts'],['tasks','Tasks'+(due?' ('+due+')':'')],['commission','Comm.'],['attendance','Attend.'],['countries','Countries'],['admin','Admin']].filter(x=>!['accounts','admin','commission','attendance'].includes(x[0])||isOwner()))n2.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l));
 for(const id of ['seg1','seg2'])for(const b of document.getElementById(id).children)b.classList.toggle('on',b.dataset.b===S.business);
 document.getElementById('who1').textContent='Signed in as '+S.me;document.getElementById('who2').textContent=S.me}
 for(const id of ['seg1','seg2'])document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.business=b.dataset.b;go(b.dataset.b==='offshore'?'countries':'students')});
@@ -259,7 +260,7 @@ if(!db){return}
 if(!S.loaded&&!S.err){v.innerHTML='';v.append(h('div',{class:'card empty'},'Loading your data…'));return}
 v.innerHTML='';if(S.err)v.append(h('div',{class:'warn',style:'margin-bottom:14px'},S.err));
 if(['accounts','admin','commission','attendance'].includes(S.view)&&!isOwner())S.view='students';
-({students:vStudents,new:vForm,student:vStudent,accounts:vAccounts,tasks:vTasks,commission:vComm,attendance:vAtt,countries:vCountries,admin:vAdmin}[S.view]||vStudents)(v)}
+({students:vStudents,leads:vLeads,new:vForm,student:vStudent,accounts:vAccounts,tasks:vTasks,commission:vComm,attendance:vAtt,countries:vCountries,admin:vAdmin}[S.view]||vStudents)(v)}
 document.getElementById('view').addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)render()},0));
 
 /* ---------- students list ---------- */
@@ -566,6 +567,27 @@ v.append(h('div',{class:'card scroll'},h('table',{class:'stack'},h('thead',null,
 h('tbody',null,rows.map(c=>h('tr',null,h('td',{class:'nw'},fdate(c.date)),h('td',{style:'font-weight:600'},c.institute||'—'),h('td',null,c.invoice||''),h('td',{class:'n'},money(num(c.amount))),h('td',null,pill(c.status)),h('td',{style:'font-size:13px'},fdt(c.updatedAt),h('div',{class:'note',style:'font-size:12px'},'by '+(c.updatedBy||'—'))),h('td',null,h('button',{class:'btn ghost sm',onclick:()=>commDialog(c)},'Open')))),
 h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td'),h('td',{class:'n'},money(tot)),h('td'),h('td'),h('td'))))))}
 
+/* ---------- leads (Owner and Renu) ---------- */
+function leadDialog(l0){const isNew=!l0;const l=l0||{};
+modal(isNew?'Create new lead':'Edit lead',h('div',{class:'stackv'},
+h('label',{class:'fld'},'Course',h('input',{class:'in',name:'course',value:l.course||'',autocomplete:'off'})),
+h('label',{class:'fld'},'Phone number',h('input',{class:'in',type:'tel',inputmode:'tel',name:'phone',value:l.phone||'',autocomplete:'off'})),
+h('label',{class:'fld'},'Reference',h('input',{class:'in',name:'ref',value:l.ref||'',autocomplete:'off'})),
+h('label',{class:'fld',style:'flex:none'},'Notes',h('textarea',{class:'in',name:'notes',rows:4},l.notes||'')),
+!isNew?h('button',{type:'button',class:'btn danger sm',style:'align-self:flex-start',onclick:()=>{document.getElementById('modal').innerHTML='';confirmBox('Delete this lead?','Delete',()=>{delete S.leads[l.id];write('leads/'+l.id,r=>r.delete());render(true);toast('Lead deleted')})}},'Delete lead'):null),
+form=>{const g=n=>fv(form,n).trim();const d={course:g('course'),phone:g('phone'),ref:g('ref'),notes:g('notes')};if(!d.course&&!d.phone&&!d.ref&&!d.notes){toast('Fill in at least one box.');return false}
+const now=new Date().toISOString();const id=isNew?uid()+Math.random().toString(36).slice(2,5):l.id;const rec={...(isNew?{createdAt:now,by:S.me}:l),...d,id,updatedAt:now,updatedBy:S.me};S.leads[id]=rec;write('leads/'+id,r=>r.set(rec));render(true);toast(isNew?'Lead created':'Saved')},isNew?'Create lead':'Save')}
+function vLeads(v){v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Enquiries not yet students · shared between Owner and Renu'),h('h1',null,'Leads')),h('button',{class:'btn',onclick:()=>leadDialog()},'+ Create new lead')));
+const all=Object.values(S.leads);const q=(S.lq||'').toLowerCase().trim(),qd=q.replace(/\D/g,'');
+const rows=all.filter(x=>!q||[x.course,x.phone,x.ref,x.notes].some(f=>(f||'').toLowerCase().includes(q))||(qd.length>2&&(x.phone||'').replace(/\D/g,'').includes(qd))).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+const inp=h('input',{class:'in',type:'search',placeholder:'Search leads',style:'flex:1 1 240px;width:auto',value:S.lq||'',oninput:e=>{S.lq=e.target.value;const p=e.target.selectionStart;render(true);const n=document.querySelector('#view input[type=search]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}});
+v.append(h('div',{class:'card fbar',style:'display:flex;flex-wrap:wrap;gap:10px;padding:12px;margin-bottom:14px;align-items:center'},inp,h('span',{style:'font-size:13px;color:var(--mut)'},q?rows.length+' of '+all.length+' leads':all.length+(all.length===1?' lead':' leads'))));
+if(!all.length){v.append(h('div',{class:'card empty'},'No leads yet. Tap “+ Create new lead” to add the first one.'));return}
+if(!rows.length){v.append(h('div',{class:'card empty'},'No leads match your search.'));return}
+v.append(h('div',{class:'card scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,h('th',null,'Course'),h('th',null,'Phone number'),h('th',null,'Reference'),h('th',null,'Notes'),h('th',null,'Added'),h('th',null,''))),
+h('tbody',null,rows.map(x=>h('tr',{style:'cursor:pointer',onclick:e=>{if(e.target.closest('a'))return;leadDialog(x)}},h('td',{style:'font-weight:600'},x.course||'—'),
+h('td',null,x.phone?h('a',{href:'tel:'+x.phone.replace(/[^\d+]/g,'')},x.phone):''),h('td',null,x.ref||''),h('td',{style:'white-space:pre-wrap;max-width:360px;font-size:13px'},x.notes||''),
+h('td',{style:'font-size:12px;color:var(--mut)'},fdate(x.createdAt?(d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()))(new Date(x.createdAt)):'')+(x.by?' · '+x.by:'')),h('td',null,h('button',{class:'btn ghost sm',onclick:e=>{e.stopPropagation();leadDialog(x)}},'Edit'))))))))}
 /* ---------- attendance (owner only) ---------- */
 const DEF_ATT_TYPES=['Late arrival','Early departure','Leave','Half day'];
 const attTypes=()=>S.settings.attTypes&&S.settings.attTypes.length?S.settings.attTypes:DEF_ATT_TYPES;
@@ -741,7 +763,7 @@ async function start(){const {data:{session}}=await sb.auth.getSession();if(!ses
   const done=k=>{first[k]=true;if(Object.values(first).every(Boolean)&&!S.loaded){S.loaded=true;S.err='';clearTimeout(timer)}render()};
   const fail=e=>{clearTimeout(timer);S.err='Could not load data: '+(e&&e.message||'unknown error');console.error(e);render(true)};
   const coll=(name)=>db.collection(name).onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S[name]=m;if(name==='tasks')taskWatch(m);done(name)},fail);
-  coll('students');coll('tasks');coll('accounts');if(!window.__syncOn){window.__syncOn=1;const again=()=>{for(const f of window.__reload||[])f()};document.addEventListener('visibilitychange',()=>{if(!document.hidden)again()});addEventListener('focus',again);addEventListener('online',again);setInterval(again,60000)}if(isOwner())db.collection('commissions').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.commissions=m;render()},e=>console.error(e));if(isOwner())db.collection('attendance').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.attendance=m;render()},e=>console.error(e));if(isOwner())db.collection('refunds').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.refunds=m;render()},e=>console.error(e));
+  coll('students');coll('tasks');coll('accounts');db.collection('leads').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.leads=m;render()},e=>console.error(e));if(!window.__syncOn){window.__syncOn=1;const again=()=>{for(const f of window.__reload||[])f()};document.addEventListener('visibilitychange',()=>{if(!document.hidden)again()});addEventListener('focus',again);addEventListener('online',again);setInterval(again,60000)}if(isOwner())db.collection('commissions').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.commissions=m;render()},e=>console.error(e));if(isOwner())db.collection('attendance').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.attendance=m;render()},e=>console.error(e));if(isOwner())db.collection('refunds').onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]=d.data();S.refunds=m;render()},e=>console.error(e));
   db.doc('settings/main').onSnapshot(d=>{S.settings=d.exists?d.data():{};done('settings')},fail);
   render(true)}
 if(!sb){document.getElementById('view').textContent='Could not load. Check your internet connection and reload.'}
