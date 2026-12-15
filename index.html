@@ -24,6 +24,20 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-u
 a{color:var(--ac2);text-decoration:none;cursor:pointer}
 button,input,select,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- bright menu buttons, one colour each ---- */
+#nav1 a{color:#fff;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.18);border:2px solid transparent;transition:transform .12s}
+#nav1 a:hover{transform:translateY(-1px);filter:brightness(1.08)}
+#nav1 a[href="#students"]{background:#0ea5e9}#nav1 a[href="#leads"]{background:#f97316}#nav1 a[href="#accounts"]{background:#16a34a}
+#nav1 a[href="#tasks"]{background:#e11d48}#nav1 a[href="#commission"]{background:#8b5cf6}#nav1 a[href="#attendance"]{background:#db2777}#nav1 a[href="#admin"]{background:#475569}
+#nav1 a span{color:#fff!important;opacity:.9}#nav1 a .badge{background:#fff;color:#e11d48}
+#nav1 a.on{border-color:#fff;color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35),0 4px 14px rgba(0,0,0,.3);transform:scale(1.04)}
+#nav1 a[href="#students"].on{background:#0ea5e9}#nav1 a[href="#leads"].on{background:#f97316}#nav1 a[href="#accounts"].on{background:#16a34a}
+#nav1 a[href="#tasks"].on{background:#e11d48}#nav1 a[href="#commission"].on{background:#8b5cf6}#nav1 a[href="#attendance"].on{background:#db2777}#nav1 a[href="#admin"].on{background:#475569}
+#nav2 a[href="#students"]{color:#0284c7}#nav2 a[href="#leads"]{color:#ea580c}#nav2 a[href="#accounts"]{color:#16a34a}#nav2 a[href="#tasks"]{color:#e11d48}#nav2 a[href="#commission"]{color:#7c3aed}#nav2 a[href="#attendance"]{color:#db2777}#nav2 a[href="#admin"]{color:#475569}
+#nav2 a.on{background:currentColor;box-shadow:none}#nav2 a.on{color:#fff!important}
+#nav2 a[href="#students"].on{background:#0ea5e9}#nav2 a[href="#leads"].on{background:#f97316}#nav2 a[href="#accounts"].on{background:#16a34a}#nav2 a[href="#tasks"].on{background:#e11d48}#nav2 a[href="#commission"].on{background:#8b5cf6}#nav2 a[href="#attendance"].on{background:#db2777}#nav2 a[href="#admin"].on{background:#475569}
+body[data-biz=offshore] .side,body[data-biz=offshore] .mtop{background:linear-gradient(110deg,#312e81 0%,#6d28d9 50%,#be185d 100%)}
 </style>
 </head>
 <body>
@@ -221,6 +235,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const stIdx=s=>STATUSES.indexOf(s);
 const unlocked=s=>stIdx(s.status)>=coreIdx('coerec');
 const isOwner=()=>S.me==='Owner';
+const bizOf=x=>x&&x.business==='offshore'?'offshore':'onshore';const inBiz=x=>bizOf(x)===S.business;const linkedIn=x=>x&&x.studentId&&S.students[x.studentId]?inBiz(S.students[x.studentId]):inBiz(x);
+try{if(localStorage.getItem('swBiz')==='offshore')S.business='offshore'}catch(e){}
 const canAcc=s=>isOwner();
 const initials=n=>(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
 const queues={};
@@ -243,15 +259,15 @@ const ref=refAmt(s,deals[0]);return{deals,per,comm,commCash,commBank,nt,nm,netPa
 function netDue(p,acc){if(p.invoice===''||p.invoice==null)return null;const ds=getDeals(acc);const d=ds.find(x=>x.id===p.dealId)||ds[0]||{};const eff=num(d.commPct)/100*(d.gst?1.1:1);return (num(p.invoice)-num(p.material)-num(p.bonus))*(1-eff)+num(p.material)}
 
 /* ---------- reminders ---------- */
-function myDue(){const end=today()+'T23:59';return Object.values(S.tasks).filter(t=>!t.done&&t.due&&t.due<=end&&(t.who===S.me||t.who==='Both')).length}
+function myDue(){const end=today()+'T23:59';return Object.values(S.tasks).filter(t=>linkedIn(t)&&!t.done&&t.due&&t.due<=end&&(t.who===S.me||t.who==='Both')).length}
 
 /* ---------- shell ---------- */
-function shell(){const due=myDue();const items=[['students','Students',Object.values(S.students).length||''],['leads','Leads',Object.values(S.leads).length||''],['accounts','Accounts',''],['tasks','Tasks & Reminders',due],['commission','Commission',''],['attendance','Attendance',''],['countries','Countries',''],['admin','Admin','']].filter(x=>!['accounts','admin','commission','attendance'].includes(x[0])||isOwner());
+function shell(){const due=myDue();const items=[['students','Students',Object.values(S.students).filter(inBiz).length||''],['leads','Leads',Object.values(S.leads).filter(inBiz).length||''],['accounts','Accounts',''],['tasks','Tasks & Reminders',due],['commission','Commission',''],['attendance','Attendance',''],['admin','Admin','']].filter(x=>!['accounts','admin','commission','attendance'].includes(x[0])||isOwner());
 const n1=document.getElementById('nav1');n1.innerHTML='';for(const [v,l,c] of items){n1.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l,c?(v==='tasks'?h('span',{class:'badge'},c):h('span',{style:'font-size:12px;color:#94a3b8'},c)):null))}
-const n2=document.getElementById('nav2');n2.innerHTML='';for(const [v,l] of [['students','Students'],['leads','Leads'],['accounts','Accounts'],['tasks','Tasks'+(due?' ('+due+')':'')],['commission','Comm.'],['attendance','Attend.'],['countries','Countries'],['admin','Admin']].filter(x=>!['accounts','admin','commission','attendance'].includes(x[0])||isOwner()))n2.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l));
-for(const id of ['seg1','seg2'])for(const b of document.getElementById(id).children)b.classList.toggle('on',b.dataset.b===S.business);
+const n2=document.getElementById('nav2');n2.innerHTML='';for(const [v,l] of [['students','Students'],['leads','Leads'],['accounts','Accounts'],['tasks','Tasks'+(due?' ('+due+')':'')],['commission','Comm.'],['attendance','Attend.'],['admin','Admin']].filter(x=>!['accounts','admin','commission','attendance'].includes(x[0])||isOwner()))n2.append(h('a',{class:(S.view===v||(v==='students'&&(S.view==='student'||S.view==='new')))?'on':'',href:'#'+v,onclick:e=>{e.preventDefault();go(v)}},l));
+for(const id of ['seg1','seg2'])for(const b of document.getElementById(id).children)b.classList.toggle('on',b.dataset.b===S.business);document.body.dataset.biz=S.business;
 document.getElementById('who1').textContent='Signed in as '+S.me;document.getElementById('who2').textContent=S.me}
-for(const id of ['seg1','seg2'])document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.business=b.dataset.b;go(b.dataset.b==='offshore'?'countries':'students')});
+for(const id of ['seg1','seg2'])document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.business=b.dataset.b;try{localStorage.setItem('swBiz',S.business)}catch(e){}S.filter='All';go(['student','new','countries'].includes(S.view)?'students':S.view)});
 
 function render(force){STATUSES=stList().map(x=>x.name);document.body.dataset.view=S.view;const v=document.getElementById('view');const a=document.activeElement;
 if(!force&&a&&v.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){S.pending=true;return}
@@ -271,8 +287,8 @@ const sids=s=>[...new Set([...crs(s).map(x=>x.sid),s.sid].filter(Boolean))];
 const courseDates=x=>x.start||x.end?(fdate(x.start)||'?')+' – '+(fdate(x.end)||'?'):'';
 const course=s=>s.course||(finalised(s)?s.opt1Course:'')||'';
 const COMM={Cash:'Cash',Account:'Account'};
-function vStudents(v){const all=Object.entries(S.students).map(([id,s])=>({id,...s})).sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));
-v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Onshore · Australia'),h('h1',null,'Students')),h('button',{class:'btn hot',onclick:()=>{S.editId=null;go('new')}},'+ Add student')));
+function vStudents(v){const all=Object.entries(S.students).filter(([,s])=>inBiz(s)).map(([id,s])=>({id,...s})).sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));
+v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},S.business==='offshore'?'Offshore · overseas students':'Onshore · Australia'),h('h1',null,'Students')),h('button',{class:'btn hot',onclick:()=>{S.editId=null;go('new')}},'+ Add student')));
 const due=myDue();if(due)v.append(h('div',{class:'warn',style:'margin-bottom:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap'},'You have '+due+' task'+(due>1?'s':'')+' due today or overdue.',h('a',{onclick:()=>go('tasks')},'Open tasks →')));
 const insts=[...new Set([...all.map(s=>inst(s)||s.opt1College||'').filter(Boolean),...all.flatMap(s=>crs(s).map(x=>x.institute)).filter(Boolean),...(S.settings.colleges||[])])].sort();
 const F=S.f||(S.f={inst:'',comm:'',who:''});
@@ -334,7 +350,7 @@ function save(){const g=n=>fv(form,n);const col=n=>g(n)==='__new'?g(n+'New'):g(n
 if(!g('name')){toast('Please enter the student’s name.');return}
 const newCols=[o1,o2,...(hasC?cList.map(x=>x.institute):[])].filter(c=>c&&!(S.settings.colleges||[]).includes(c));if(newCols.length){S.settings={...S.settings,colleges:[...new Set([...(S.settings.colleges||[]),...newCols])]};const st=S.settings;write('settings/main',r=>r.set(st))}
 const now=new Date().toISOString();const id=S.editId||uid();const old=S.students[id];
-const rec={...(old||{}),name:g('name'),refName:g('refName'),refAmount:g('refAmount')===''?'':num(g('refAmount')),courses:hasC?cList:((old&&old.courses)||[]),startDate:hasC?(cList[0]?cList[0].start:''):(old&&old.startDate)||'',endDate:hasC?(cList[0]?cList[0].end:''):(old&&old.endDate)||'',dob:g('dob'),phone:g('phone'),email:g('email'),opt1College:o1,opt1Course:g('opt1Course'),opt2College:o2,opt2Course:g('opt2Course'),institute:hasC?ins:(old&&old.institute)||'',course:hasC?(cList[0]?cList[0].course:''):(old&&old.course)||'',commMode:comm,status,statusDate:g('statusDate'),visaType:g('visaType'),visa,assigned:g('assigned'),notes:g('notes'),business:'onshore',createdAt:(old&&old.createdAt)||now,updatedAt:now};
+const rec={...(old||{}),name:g('name'),refName:g('refName'),refAmount:g('refAmount')===''?'':num(g('refAmount')),courses:hasC?cList:((old&&old.courses)||[]),startDate:hasC?(cList[0]?cList[0].start:''):(old&&old.startDate)||'',endDate:hasC?(cList[0]?cList[0].end:''):(old&&old.endDate)||'',dob:g('dob'),phone:g('phone'),email:g('email'),opt1College:o1,opt1Course:g('opt1Course'),opt2College:o2,opt2Course:g('opt2Course'),institute:hasC?ins:(old&&old.institute)||'',course:hasC?(cList[0]?cList[0].course:''):(old&&old.course)||'',commMode:comm,status,statusDate:g('statusDate'),visaType:g('visaType'),visa,assigned:g('assigned'),notes:g('notes'),business:(old&&old.business)||S.business,createdAt:(old&&old.createdAt)||now,updatedAt:now};
 const log=((old&&old.log)||[]).slice(-29);if(!old)log.push({t:now,by:S.me,m:'added the student'});else if(old.status!==status)log.push({t:now,by:S.me,m:'changed status to '+status+(g('statusDate')?' ('+fdate(g('statusDate'))+')':'')});else log.push({t:now,by:S.me,m:'updated details'});rec.log=log;
 S.students[id]=rec;write('students/'+id,r=>r.set(rec));S.editId=null;toast('Saved');go('student',id)}}
 
@@ -346,7 +362,7 @@ toast('Copy made \u2014 now add the other college');S.editId=nid;go('new')})}
 /* ---------- student profile ---------- */
 function vStudent(v){const s=S.students[S.sel];if(!s){v.append(h('div',{class:'card empty'},'This student was deleted. ',h('a',{onclick:()=>go('students')},'Back to students')));return}
 const id=S.sel,open=canAcc(s),myTasks=Object.entries(S.tasks).filter(([,t])=>t.studentId===id);
-v.append(h('a',{onclick:()=>go('students')},'← Students'),h('div',{class:'top',style:'margin-top:8px'},h('div',{style:'display:flex;gap:14px;align-items:center'},h('div',{class:'code',style:'width:52px;height:52px;border-radius:50%;font-size:18px'},initials(s.name)),h('div',null,h('h1',{style:'font-size:24px'},s.name),h('div',{class:'sub',style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px'},'Onshore · Assigned to '+(s.assigned||'—'),statusPill(s.status),s.statusDate?h('span',{class:'note'},'on '+fdate(s.statusDate)):null))),
+v.append(h('a',{onclick:()=>go('students')},'← Students'),h('div',{class:'top',style:'margin-top:8px'},h('div',{style:'display:flex;gap:14px;align-items:center'},h('div',{class:'code',style:'width:52px;height:52px;border-radius:50%;font-size:18px'},initials(s.name)),h('div',null,h('h1',{style:'font-size:24px'},s.name),h('div',{class:'sub',style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px'},(bizOf(s)==='offshore'?'Offshore':'Onshore')+' · Assigned to '+(s.assigned||'—'),statusPill(s.status),s.statusDate?h('span',{class:'note'},'on '+fdate(s.statusDate)):null))),
 h('div',{class:'rowf'},h('button',{class:'btn ghost',onclick:()=>taskDialog({studentId:id},'task')},'+ Task'),h('button',{class:'btn ghost',onclick:()=>taskDialog({studentId:id},'reminder')},'+ Reminder'),h('button',{class:'btn ghost',title:'Make a copy of this student for another college they are doing at the same time',onclick:()=>dupStudent(id)},'Duplicate'),h('button',{class:'btn',onclick:()=>{S.editId=id;go('new')}},'Edit student'))));
 const st=stIdx(s.status);v.append(h('div',{class:'card pad'},h('div',{class:'steps'},STATUSES.map((x,i)=>h('div',{class:i<=st?'d':''},h('i'),x)))));
 const tab=(k,l)=>h('a',{class:S.tab===k?'on':'',onclick:()=>{S.tab=k;render(true)}},l);
@@ -428,12 +444,12 @@ modal('Payment columns',h('div',{class:'stackv'},h('div',{class:'note'},'The sta
 /* ---------- accounts overview ---------- */
 function vAccounts(v){
 const fw=allFwd(),toPay=fw.filter(x=>x.p.status!=='Paid');
-v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Onshore \u00b7 owner only'),h('h1',null,'Accounts')),h('button',{class:'btn',onclick:()=>payEntry()},'+ Payment entry')));
+v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},(S.business==='offshore'?'Offshore':'Onshore')+' \u00b7 owner only'),h('h1',null,'Accounts')),h('button',{class:'btn',onclick:()=>payEntry()},'+ Payment entry')));
 const atab=(k,l)=>h('a',{class:S.atab===k?'on':'',onclick:()=>{S.atab=k;render(true)}},l);
-v.append(h('div',{class:'tabs'},atab('overview','Overview'),atab('topay','Payments to make ('+toPay.length+')'),atab('refunds','Refunds ('+Object.values(S.refunds).filter(x=>!/receiv|reject/i.test(x.status||'')).length+')')));
+v.append(h('div',{class:'tabs'},atab('overview','Overview'),atab('topay','Payments to make ('+toPay.length+')'),atab('refunds','Refunds ('+Object.values(S.refunds).filter(linkedIn).filter(x=>!/receiv|reject/i.test(x.status||'')).length+')')));
 if(S.atab==='refunds')return vRefunds(v);
 if(S.atab==='topay')return vToPay(v,fw);
-const rows=Object.entries(S.students).map(([id,s])=>{const a=S.accounts[id]||{};if(isJRP(s.status)){const j=jrpCalc(a);return{id,s,jrp:true,c:{client:0,rec:j.rec,pendStu:0,toCollege:0,paid:0,pendCol:0,profit:0,cash:j.cash,bank:j.bank}}}return{id,s,c:calc(a,s)}}).sort((a,b)=>a.s.name.localeCompare(b.s.name));
+const rows=Object.entries(S.students).filter(([,s])=>inBiz(s)).map(([id,s])=>{const a=S.accounts[id]||{};if(isJRP(s.status)){const j=jrpCalc(a);return{id,s,jrp:true,c:{client:0,rec:j.rec,pendStu:0,toCollege:0,paid:0,pendCol:0,profit:0,cash:j.cash,bank:j.bank}}}return{id,s,c:calc(a,s)}}).sort((a,b)=>a.s.name.localeCompare(b.s.name));
 const T=rows.reduce((t,r)=>{for(const k of ['client','rec','pendStu','toCollege','paid','pendCol','profit','cash','bank'])t[k]+=r.c[k];return t},{client:0,rec:0,pendStu:0,toCollege:0,paid:0,pendCol:0,profit:0,cash:0,bank:0});
 
 const tile=(l,val,col)=>h('div',{class:'card tile'},h('span',null,l),h('b',{style:col?'color:'+col:''},val));
@@ -447,7 +463,7 @@ h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td'),m(T.client),m(T.rec),m
 /* ---------- payments to forward to institutes ---------- */
 const DEF_VISA_TYPES=['500','485','Bridging Visa','ART'];const visaTypes=()=>S.settings.visaTypes&&S.settings.visaTypes.length?S.settings.visaTypes:DEF_VISA_TYPES;
 const DEF_PAY_ACCTS=['Study World Global','Manish Gupta'];const payAccts=()=>S.settings.payAccts&&S.settings.payAccts.length?S.settings.payAccts:DEF_PAY_ACCTS;
-function allFwd(){const out=[];for(const [id,a] of Object.entries(S.accounts)){const s=S.students[id];if(!s)continue;for(const p of a.fwd||[])out.push({id,s,p})}return out.sort((x,y)=>(y.p.date||'').localeCompare(x.p.date||''))}
+function allFwd(){const out=[];for(const [id,a] of Object.entries(S.accounts)){const s=S.students[id];if(!s||!inBiz(s))continue;for(const p of a.fwd||[])out.push({id,s,p})}return out.sort((x,y)=>(y.p.date||'').localeCompare(x.p.date||''))}
 function linkFwd(acc,s,list){const ids=new Set(list.map(p=>p.id));const pays=(acc.pays||[]).filter(r=>!r.fwdId||ids.has(r.fwdId)),jrp=(acc.jrp||[]).filter(r=>!r.fwdId||ids.has(r.fwdId));
 for(const p of list){const paid=p.status==='Paid';const rem='Paid into '+(p.account||'—')+(p.remarks?' · '+p.remarks:'');const ip=pays.findIndex(r=>r.fwdId===p.id),ij=jrp.findIndex(r=>r.fwdId===p.id);
 if(ij>=0||(ip<0&&s&&isJRP(s.status))){const row={...(ij>=0?jrp[ij]:{id:uid(),fwdId:p.id,details:'Payment entry'}),date:p.date,amount:num(p.amount),mode:'Bank',remarks:rem};if(ij>=0)jrp[ij]=row;else jrp.push(row)}
@@ -458,7 +474,7 @@ function payEntry(){const m=document.getElementById('modal');const close=()=>{m.
 const q=h('input',{class:'in',placeholder:'Type name, mobile or student ID','aria-label':'Search student',autocomplete:'off',oninput:()=>draw()});
 const pick=id=>{close();fwdDialog(id)};
 const draw=()=>{const s=q.value.trim().toLowerCase(),d=s.replace(/[^0-9]/g,'');res.innerHTML='';
-const list=Object.entries(S.students).filter(([,x])=>!s||[x.name,...sids(x)].join(' ').toLowerCase().includes(s)||(d.length>=3&&String(x.phone||'').replace(/[^0-9]/g,'').includes(d))).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'')).slice(0,30);
+const list=Object.entries(S.students).filter(([,x])=>inBiz(x)).filter(([,x])=>!s||[x.name,...sids(x)].join(' ').toLowerCase().includes(s)||(d.length>=3&&String(x.phone||'').replace(/[^0-9]/g,'').includes(d))).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'')).slice(0,30);
 if(!list.length)res.append(h('div',{class:'note',style:'padding:8px'},'No student found.'));
 for(const [id,x] of list)res.append(h('button',{type:'button',class:'card',style:'text-align:left;padding:10px 12px;cursor:pointer;display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit',onclick:()=>pick(id)},h('span',{class:'av',style:'background:'+avc(x.name)},initials(x.name)),h('div',{style:'flex:1'},h('div',{style:'font-weight:600'},x.name||'(no name)'),h('div',{class:'note',style:'font-size:12px'},[sids(x).length?'ID '+sids(x).join(', '):'',x.phone,inst(x)].filter(Boolean).join(' · ')))))};
 const box=h('div',{class:'dlg stackv'},h('h2',{style:'font-size:18px'},'Payment entry · find student'),q,res,h('div',{class:'rowf',style:'justify-content:flex-end'},h('button',{type:'button',class:'btn ghost',onclick:close},'Cancel')));
@@ -496,7 +512,7 @@ const recentClosed=t=>{const w=t.closedAt||t.updatedAt||t.createdAt;return !!w&&
 const tKind=t=>t.kind||(t.due?'reminder':'task');
 const tStatus=t=>t.status||(t.done?(taskSts(tKind(t)).find(isClosed)||'Done'):(taskSts(tKind(t)).find(x=>!isClosed(x))||taskSts(tKind(t))[0]));
 function setTaskStatus(id,t,st){const now=new Date().toISOString();const rec={...t,kind:tKind(t),status:st,done:isClosed(st),closedAt:isClosed(st)?(t.closedAt||now):'',updatedAt:now,updatedBy:S.me};S.tasks[id]=rec;write('tasks/'+id,r=>r.set(rec));setTimeout(()=>render(true),200)}
-function taskDialog(t,kind){t=t||{};if(t.id&&!isOwner()){toast('Only the owner can edit a task or reminder once it\u2019s created. You can still change its status.');return}kind=kind||tKind(t);const isRem=kind==='reminder';const studs=Object.entries(S.students).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+function taskDialog(t,kind){t=t||{};if(t.id&&!isOwner()){toast('Only the owner can edit a task or reminder once it\u2019s created. You can still change its status.');return}kind=kind||tKind(t);const isRem=kind==='reminder';const studs=Object.entries(S.students).filter(([k,x])=>inBiz(x)||k===t.studentId).sort((a,b)=>a[1].name.localeCompare(b[1].name));
 const sts=[...new Set([...taskSts(kind),...(t.status?[t.status]:[])])];const cur=t.id?tStatus(t):(sts.find(x=>!isClosed(x))||sts[0]);
 const dd=(t.due||'').split('T');
 modal(t.id?(isRem?'Edit reminder':'Edit task'):(isRem?'Add reminder':'Add task'),h('div',{class:'stackv'},h('label',{class:'fld',style:'flex:none'},isRem?'Reminder':'Task',h('input',{class:'in',name:'title',required:true,value:t.title||''})),h('div',{class:'grid2'},
@@ -505,7 +521,7 @@ h('label',{class:'fld'},'Status',h('select',{class:'in',name:'status'},sts.map(x
 isRem?h('label',{class:'fld'},'Date',h('input',{class:'in',type:'date',name:'dueDate',value:dd[0]||today()})):null,isRem?h('div',{class:'fld'},'Time',timePick('dueTime',dd[1]||'10:00')):null,
 h('label',{class:'fld'},'Student (optional)',h('select',{class:'in',name:'studentId'},h('option',{value:''},'—'),studs.map(([id,s])=>h('option',{value:id,selected:t.studentId===id},s.name))))),
 t.id?h('button',{type:'button',class:'btn danger sm',style:'align-self:flex-start',onclick:()=>{document.getElementById('modal').innerHTML='';confirmBox('Delete this '+(isRem?'reminder':'task')+'?','Delete',()=>{delete S.tasks[t.id];write('tasks/'+t.id,r=>r.delete());render(true)})}},'Delete '+(isRem?'reminder':'task')):null),
-form=>{const id=t.id||uid();const st=fv(form,'status');const tm=isRem?(readTime(form,'dueTime')||'09:00'):'';const dueL=isRem?(fv(form,'dueDate')||today())+'T'+tm:'';const rec={title:fv(form,'title'),kind,who:fv(form,'who'),due:dueL,dueAt:dueL?new Date(dueL).toISOString():'',studentId:fv(form,'studentId'),status:st,done:isClosed(st),closedAt:isClosed(st)?(t.closedAt||new Date().toISOString()):'',by:t.by||S.me,createdAt:t.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString(),updatedBy:S.me};if(!rec.title)return false;S.tasks[id]=rec;write('tasks/'+id,r=>r.set(rec));render(true);toast(t.id?'Saved':(isRem?'Reminder added':'Task added'))},t.id?'Save':(isRem?'Add reminder':'Add task'))}
+form=>{const id=t.id||uid();const st=fv(form,'status');const tm=isRem?(readTime(form,'dueTime')||'09:00'):'';const dueL=isRem?(fv(form,'dueDate')||today())+'T'+tm:'';const rec={title:fv(form,'title'),kind,who:fv(form,'who'),due:dueL,dueAt:dueL?new Date(dueL).toISOString():'',studentId:fv(form,'studentId'),status:st,done:isClosed(st),closedAt:isClosed(st)?(t.closedAt||new Date().toISOString()):'',by:t.by||S.me,createdAt:t.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString(),updatedBy:S.me};if(!rec.title)return false;rec.business=rec.studentId&&S.students[rec.studentId]?bizOf(S.students[rec.studentId]):(t.business||S.business);S.tasks[id]=rec;write('tasks/'+id,r=>r.set(rec));render(true);toast(t.id?'Saved':(isRem?'Reminder added':'Task added'))},t.id?'Save':(isRem?'Add reminder':'Add task'))}
 function taskRow(id,t,col){const s=S.students[t.studentId];const k=tKind(t);const st=tStatus(t);const sts=[...new Set([...taskSts(k),st])];const closed=isClosed(st);const tm=(t.due||'').split('T');
 return h('div',{class:'task',style:'flex-wrap:wrap'},h('div',{style:'flex:1 1 200px;min-width:0'},h('a',{style:'font-weight:600;color:var(--ink);'+(closed?'text-decoration:line-through;color:var(--mut)':''),onclick:()=>taskDialog({id,...t})},t.title),h('div',{class:'note'},[s?s.name:'',t.by?'added by '+t.by:''].filter(Boolean).join(' · '))),
 k==='reminder'&&t.due?h('span',{style:'font-size:13px;font-weight:600;white-space:nowrap;color:'+(col||'var(--ink)')},fdate(tm[0])+(tm[1]?' '+fmtTime(tm[1]):'')):null,
@@ -527,7 +543,7 @@ return box}
 function vTasks(v){v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Shared between Owner and Renu'),h('h1',null,'Tasks & Reminders')),h('div',{class:'rowf'},h('button',{class:'btn',onclick:()=>taskDialog(null,'task')},'+ Add task'),h('button',{class:'btn',style:'background:linear-gradient(135deg,#0e7490,#6366f1)',onclick:()=>taskDialog(null,'reminder')},'+ Add reminder'))));
 const chips=h('div',{class:'chips'});for(const f of ['All','Mine','Renu’s','Owner’s'])chips.append(h('button',{class:'chip'+(S.tf===f?' on':''),onclick:()=>{S.tf=f;render(true)}},f));v.append(chips);
 const ok=t=>S.tf==='Mine'?(t.who===S.me||t.who==='Both'):S.tf==='Renu’s'?(t.who==='Renu'||t.who==='Both'):S.tf==='Owner’s'?(t.who==='Owner'||t.who==='Both'):true;
-v.append(taskList(Object.entries(S.tasks).filter(([,t])=>ok(t))))}
+v.append(taskList(Object.entries(S.tasks).filter(([,t])=>linkedIn(t)&&ok(t))))}
 
 /* ---------- countries (offshore) ---------- */
 function vCountries(v){const list=S.settings.countries||DEF_COUNTRIES;
@@ -550,8 +566,8 @@ form=>{const g0=n=>fv(form,n);let newInst='';if(g0('institute')==='__new'){newIn
 const now=new Date().toISOString();const n={...c,id:c.id||uid(),date:g('date'),institute:g('institute'),invoice:g('invoice'),amount:num(g('amount')),status:g('status'),updatedAt:now,updatedBy:S.me};
 const ch=[];if(isNew)ch.push('created it ('+money(n.amount)+', '+n.status+')');else{if(c.status!==n.status)ch.push('changed status from '+(c.status||'—')+' to '+n.status);if(num(c.amount)!==n.amount)ch.push('changed amount from '+money(num(c.amount))+' to '+money(n.amount));if((c.invoice||'')!==n.invoice)ch.push('changed invoice number from '+(c.invoice||'—')+' to '+(n.invoice||'—'));if((c.institute||'')!==n.institute)ch.push('changed institute from '+(c.institute||'—')+' to '+n.institute);if((c.date||'')!==n.date)ch.push('changed date from '+(fdate(c.date)||'—')+' to '+(fdate(n.date)||'—'))}
 if(!ch.length){toast('No changes');return}n.log=[...(c.log||[]),...ch.map(m=>({t:now,by:S.me,m}))].slice(-100);
-S.commissions[n.id]=n;write('commissions/'+n.id,r=>r.set(n));render(true);toast('Saved')},isNew?'Add':'Save')}
-function vComm(v){const all=Object.values(S.commissions).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+if(!n.business)n.business=S.business;S.commissions[n.id]=n;write('commissions/'+n.id,r=>r.set(n));render(true);toast('Saved')},isNew?'Add':'Save')}
+function vComm(v){const all=Object.values(S.commissions).filter(inBiz).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
 v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Commission invoices to institutes · owner only'),h('h1',null,'Commission')),h('button',{class:'btn',onclick:()=>commDialog()},'+ New commission')));
 const sts=[...new Set([...commSt(),...all.map(c=>c.status).filter(Boolean)])];const F=S.cf||(S.cf={st:'All',inst:'',q:''});
 const fbar=h('div',{class:'card fbar',style:'display:flex;flex-wrap:wrap;gap:10px;padding:12px;margin-bottom:14px'},h('select',{class:'in',style:'flex:1 1 170px;width:auto','aria-label':'Status',onchange:e=>{F.st=e.target.value;render(true)}},['All',...sts].map(x=>h('option',{value:x,selected:F.st===x},x==='All'?'Status: All ('+all.length+')':x+' ('+all.filter(c=>c.status===x).length+')'))),
@@ -577,9 +593,9 @@ h('label',{class:'fld',style:'flex:none'},'Reference',h('input',{class:'in',name
 h('label',{class:'fld',style:'flex:none'},'Notes',h('textarea',{class:'in',name:'notes',rows:3},l.notes||'')),
 !isNew?h('button',{type:'button',class:'btn danger sm',style:'align-self:flex-start',onclick:()=>{document.getElementById('modal').innerHTML='';confirmBox('Delete this lead?','Delete',()=>{delete S.leads[l.id];write('leads/'+l.id,r=>r.delete());render(true);toast('Lead deleted')})}},'Delete lead'):null),
 form=>{const g=n=>fv(form,n).trim();const d={name:g('name'),course:g('course'),phone:g('phone'),ref:g('ref'),notes:g('notes')};if(!d.name&&!d.course&&!d.phone&&!d.ref&&!d.notes){toast('Fill in at least one box.');return false}
-const now=new Date().toISOString();const id=isNew?uid()+Math.random().toString(36).slice(2,5):l.id;const rec={...(isNew?{createdAt:now,by:S.me}:l),...d,id,updatedAt:now,updatedBy:S.me};S.leads[id]=rec;write('leads/'+id,r=>r.set(rec));render(true);toast(isNew?'Lead created':'Saved')},isNew?'Create lead':'Save')}
-function vLeads(v){v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Enquiries not yet students · shared between Owner and Renu'),h('h1',null,'Leads')),h('button',{class:'btn',onclick:()=>leadDialog()},'+ Create new lead')));
-const all=Object.values(S.leads);const q=(S.lq||'').toLowerCase().trim(),qd=q.replace(/\D/g,'');
+const now=new Date().toISOString();const id=isNew?uid()+Math.random().toString(36).slice(2,5):l.id;const rec={...(isNew?{createdAt:now,by:S.me,business:S.business}:l),...d,id,updatedAt:now,updatedBy:S.me};S.leads[id]=rec;write('leads/'+id,r=>r.set(rec));render(true);toast(isNew?'Lead created':'Saved')},isNew?'Create lead':'Save')}
+function vLeads(v){v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},(S.business==='offshore'?'Offshore':'Onshore')+' enquiries not yet students · shared between Owner and Renu'),h('h1',null,'Leads')),h('button',{class:'btn',onclick:()=>leadDialog()},'+ Create new lead')));
+const all=Object.values(S.leads).filter(inBiz);const q=(S.lq||'').toLowerCase().trim(),qd=q.replace(/\D/g,'');
 const rows=all.filter(x=>!q||[x.name,x.course,x.phone,x.ref,x.notes].some(f=>(f||'').toLowerCase().includes(q))||(qd.length>2&&(x.phone||'').replace(/\D/g,'').includes(qd))).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
 const inp=h('input',{class:'in',type:'search',placeholder:'Search leads',style:'flex:1 1 240px;width:auto',value:S.lq||'',oninput:e=>{S.lq=e.target.value;const p=e.target.selectionStart;render(true);const n=document.querySelector('#view input[type=search]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}});
 v.append(h('div',{class:'card fbar',style:'display:flex;flex-wrap:wrap;gap:10px;padding:12px;margin-bottom:14px;align-items:center'},inp,h('span',{style:'font-size:13px;color:var(--mut)'},q?rows.length+' of '+all.length+' leads':all.length+(all.length===1?' lead':' leads'))));
@@ -628,7 +644,7 @@ h('tbody',null,rows.map(x=>h('tr',null,h('td',{class:'nw'},fdate(x.date)),h('td'
 /* ---------- refunds (owner only, inside Accounts) ---------- */
 const DEF_REF_ST=['Applied','Received','Rejected'];
 const refSt=()=>S.settings.refStatuses&&S.settings.refStatuses.length?S.settings.refStatuses:DEF_REF_ST;
-function refDialog(r0){const isNew=!r0;const rf=r0||{date:today(),status:refSt()[0]};const studs=Object.entries(S.students).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
+function refDialog(r0){const isNew=!r0;const rf=r0||{date:today(),status:refSt()[0]};const studs=Object.entries(S.students).filter(([k,x])=>inBiz(x)||k===rf.studentId).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
 const sts=[...new Set([...refSt(),...(rf.status?[rf.status]:[])])];const insts=[...new Set([...(S.settings.colleges||[]),...(rf.institute?[rf.institute]:[])])].sort((a,b)=>a.localeCompare(b));
 const nw=h('input',{class:'in',name:'instNew',placeholder:'New institute name',style:'display:none;margin-top:6px'});
 const isel=h('select',{class:'in',name:'institute',onchange:e=>{nw.style.display=e.target.value==='__new'?'':'none';if(e.target.value==='__new')nw.focus()}},h('option',{value:''},'— Select —'),insts.map(x=>h('option',{value:x,selected:rf.institute===x},x)),h('option',{value:'__new'},'+ Add new institute…'));
@@ -644,8 +660,8 @@ if(!g('studentId')){toast('Choose a student.');return false}if(g('amount')==='')
 const now=new Date().toISOString();const sName=(S.students[g('studentId')]||{}).name||'';const n={...rf,id:rf.id||uid(),date:g('date'),studentId:g('studentId'),studentName:sName,institute:ins,amount:num(g('amount')),status:g('status'),notes:g('notes'),updatedAt:now,updatedBy:S.me};
 const ch=[];if(isNew)ch.push('created it ('+money(n.amount)+', '+n.status+')');else{if(rf.status!==n.status)ch.push('changed status from '+(rf.status||'—')+' to '+n.status);if(num(rf.amount)!==n.amount)ch.push('changed amount from '+money(num(rf.amount))+' to '+money(n.amount));if((rf.institute||'')!==n.institute)ch.push('changed institute to '+(n.institute||'—'));if((rf.studentId||'')!==n.studentId)ch.push('changed student to '+sName);if((rf.date||'')!==n.date)ch.push('changed date to '+(fdate(n.date)||'—'));if((rf.notes||'')!==n.notes)ch.push('updated notes')}
 if(!ch.length){toast('No changes');return}n.log=[...(rf.log||[]),...ch.map(m=>({t:now,by:S.me,m}))].slice(-100);
-S.refunds[n.id]=n;write('refunds/'+n.id,r=>r.set(n));render(true);toast('Saved')},isNew?'Add':'Save')}
-function vRefunds(v){const all=Object.values(S.refunds).sort((a,b)=>(b.date||'').localeCompare(a.date||''));const F=S.rf||(S.rf={st:'All',q:''});
+if(!n.business)n.business=n.studentId&&S.students[n.studentId]?bizOf(S.students[n.studentId]):S.business;S.refunds[n.id]=n;write('refunds/'+n.id,r=>r.set(n));render(true);toast('Saved')},isNew?'Add':'Save')}
+function vRefunds(v){const all=Object.values(S.refunds).filter(linkedIn).sort((a,b)=>(b.date||'').localeCompare(a.date||''));const F=S.rf||(S.rf={st:'All',q:''});
 const sts=[...new Set([...refSt(),...all.map(x=>x.status).filter(Boolean)])];
 v.append(h('div',{class:'rowf',style:'justify-content:space-between;align-items:center;margin-bottom:12px'},h('div',{class:'chips',style:'margin:0'},['All',...sts].map(x=>h('button',{class:'chip'+(F.st===x?' on':''),onclick:()=>{F.st=x;render(true)}},x+' ('+(x==='All'?all.length:all.filter(r=>r.status===x).length)+')'))),h('button',{class:'btn',onclick:()=>refDialog()},'+ New refund')));
 v.append(h('input',{class:'in',style:'margin-bottom:12px',placeholder:'Search student or institute…','aria-label':'Search refunds',value:F.q,oninput:e=>{F.q=e.target.value;clearTimeout(F.t);F.t=setTimeout(()=>render(true),250)}}));
@@ -726,7 +742,7 @@ v.append(listEditor('Refund statuses','Choices for “Status” on Accounts → 
 v.append(listEditor('Payment accounts','Accounts a student can pay into, used in “+ Payment entry”.','payAccts',DEF_PAY_ACCTS,{}));}
 
 /* ---------- routing & data ---------- */
-function fromHash(){const k=location.hash.slice(1);if(VIEWS.includes(k)&&k!=='student'&&k!=='new'){S.view=k;S.business=k==='countries'?'offshore':'onshore'}}
+function fromHash(){const k=location.hash.slice(1);if(VIEWS.includes(k)&&k!=='student'&&k!=='new'){S.view=k;if(k==='countries')S.business='offshore'}}
 addEventListener('hashchange',()=>{fromHash();render(true)});fromHash();
 const SB_URL='https://cmxrolldjcdlcydkukvz.supabase.co',SB_KEY='sb_publishable_-4B4OFm1J12thLDEMie8Kg_QTXJoxZf';
 const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
