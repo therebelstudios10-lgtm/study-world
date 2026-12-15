@@ -570,22 +570,23 @@ h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td'),h('td',{class:'n'},mon
 /* ---------- leads (Owner and Renu) ---------- */
 function leadDialog(l0){const isNew=!l0;const l=l0||{};
 modal(isNew?'Create new lead':'Edit lead',h('div',{class:'stackv',style:'gap:10px'},
+h('label',{class:'fld',style:'flex:none'},'Name',h('input',{class:'in',name:'name',value:l.name||'',autocomplete:'off'})),
 h('label',{class:'fld',style:'flex:none'},'Course',h('input',{class:'in',name:'course',value:l.course||'',autocomplete:'off'})),
 h('label',{class:'fld',style:'flex:none'},'Phone number',h('input',{class:'in',type:'tel',inputmode:'tel',name:'phone',value:l.phone||'',autocomplete:'off'})),
 h('label',{class:'fld',style:'flex:none'},'Reference',h('input',{class:'in',name:'ref',value:l.ref||'',autocomplete:'off'})),
 h('label',{class:'fld',style:'flex:none'},'Notes',h('textarea',{class:'in',name:'notes',rows:3},l.notes||'')),
 !isNew?h('button',{type:'button',class:'btn danger sm',style:'align-self:flex-start',onclick:()=>{document.getElementById('modal').innerHTML='';confirmBox('Delete this lead?','Delete',()=>{delete S.leads[l.id];write('leads/'+l.id,r=>r.delete());render(true);toast('Lead deleted')})}},'Delete lead'):null),
-form=>{const g=n=>fv(form,n).trim();const d={course:g('course'),phone:g('phone'),ref:g('ref'),notes:g('notes')};if(!d.course&&!d.phone&&!d.ref&&!d.notes){toast('Fill in at least one box.');return false}
+form=>{const g=n=>fv(form,n).trim();const d={name:g('name'),course:g('course'),phone:g('phone'),ref:g('ref'),notes:g('notes')};if(!d.name&&!d.course&&!d.phone&&!d.ref&&!d.notes){toast('Fill in at least one box.');return false}
 const now=new Date().toISOString();const id=isNew?uid()+Math.random().toString(36).slice(2,5):l.id;const rec={...(isNew?{createdAt:now,by:S.me}:l),...d,id,updatedAt:now,updatedBy:S.me};S.leads[id]=rec;write('leads/'+id,r=>r.set(rec));render(true);toast(isNew?'Lead created':'Saved')},isNew?'Create lead':'Save')}
 function vLeads(v){v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Enquiries not yet students · shared between Owner and Renu'),h('h1',null,'Leads')),h('button',{class:'btn',onclick:()=>leadDialog()},'+ Create new lead')));
 const all=Object.values(S.leads);const q=(S.lq||'').toLowerCase().trim(),qd=q.replace(/\D/g,'');
-const rows=all.filter(x=>!q||[x.course,x.phone,x.ref,x.notes].some(f=>(f||'').toLowerCase().includes(q))||(qd.length>2&&(x.phone||'').replace(/\D/g,'').includes(qd))).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+const rows=all.filter(x=>!q||[x.name,x.course,x.phone,x.ref,x.notes].some(f=>(f||'').toLowerCase().includes(q))||(qd.length>2&&(x.phone||'').replace(/\D/g,'').includes(qd))).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
 const inp=h('input',{class:'in',type:'search',placeholder:'Search leads',style:'flex:1 1 240px;width:auto',value:S.lq||'',oninput:e=>{S.lq=e.target.value;const p=e.target.selectionStart;render(true);const n=document.querySelector('#view input[type=search]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}});
 v.append(h('div',{class:'card fbar',style:'display:flex;flex-wrap:wrap;gap:10px;padding:12px;margin-bottom:14px;align-items:center'},inp,h('span',{style:'font-size:13px;color:var(--mut)'},q?rows.length+' of '+all.length+' leads':all.length+(all.length===1?' lead':' leads'))));
 if(!all.length){v.append(h('div',{class:'card empty'},'No leads yet. Tap “+ Create new lead” to add the first one.'));return}
 if(!rows.length){v.append(h('div',{class:'card empty'},'No leads match your search.'));return}
-v.append(h('div',{class:'card scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,h('th',null,'Course'),h('th',null,'Phone number'),h('th',null,'Reference'),h('th',null,'Notes'),h('th',null,'Added'),h('th',null,''))),
-h('tbody',null,rows.map(x=>h('tr',{style:'cursor:pointer',onclick:e=>{if(e.target.closest('a'))return;leadDialog(x)}},h('td',{style:'font-weight:600'},x.course||'—'),
+v.append(h('div',{class:'card scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,h('th',null,'Name'),h('th',null,'Course'),h('th',null,'Phone number'),h('th',null,'Reference'),h('th',null,'Notes'),h('th',null,'Added'),h('th',null,''))),
+h('tbody',null,rows.map(x=>h('tr',{style:'cursor:pointer',onclick:e=>{if(e.target.closest('a'))return;leadDialog(x)}},h('td',{style:'font-weight:600'},x.name||'—'),h('td',null,x.course||''),
 h('td',null,x.phone?h('a',{href:'tel:'+x.phone.replace(/[^\d+]/g,'')},x.phone):''),h('td',null,x.ref||''),h('td',{style:'white-space:pre-wrap;max-width:360px;font-size:13px'},x.notes||''),
 h('td',{style:'font-size:12px;color:var(--mut)'},fdate(x.createdAt?(d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()))(new Date(x.createdAt)):'')+(x.by?' · '+x.by:'')),h('td',null,h('button',{class:'btn ghost sm',onclick:e=>{e.stopPropagation();leadDialog(x)}},'Edit'))))))))}
 /* ---------- attendance (owner only) ---------- */
