@@ -38,6 +38,90 @@ button,input,select,textarea{font:inherit;color:inherit}
 #nav2 a.on{background:currentColor;box-shadow:none}#nav2 a.on{color:#fff!important}
 #nav2 a[href="#students"].on{background:#0ea5e9}#nav2 a[href="#leads"].on{background:#f97316}#nav2 a[href="#accounts"].on{background:#16a34a}#nav2 a[href="#tasks"].on{background:#e11d48}#nav2 a[href="#commission"].on{background:#8b5cf6}#nav2 a[href="#attendance"].on{background:#db2777}#nav2 a[href="#admin"].on{background:#475569}
 body[data-biz=offshore] .side,body[data-biz=offshore] .mtop{background:linear-gradient(110deg,#312e81 0%,#6d28d9 50%,#be185d 100%)}
+
+/* ---- vibrant dark mode ---- */
+@media (prefers-color-scheme:dark){
+:root:not([data-theme=light]){--bg:#120b30;--card:#1d1546;--ink:#f6f4ff;--mut:#c3bcef;--line:#3a2f7d;--soft:#281e5e;--tint:#251b57;--ac2:#67e8f9}
+:root:not([data-theme=light]) body[data-view=students],:root:not([data-theme=light]) body[data-view=new],:root:not([data-theme=light]) body[data-view=student]{--pa:#22d3ee;--pb:#a78bfa;--pt:#183a63}
+:root:not([data-theme=light]) body[data-view=leads]{--pa:#fb923c;--pb:#facc15;--pt:#4a2a17}
+:root:not([data-theme=light]) body[data-view=accounts]{--pa:#4ade80;--pb:#2dd4bf;--pt:#12402f}
+:root:not([data-theme=light]) body[data-view=tasks]{--pa:#fb7185;--pb:#fbbf24;--pt:#4a1c2e}
+:root:not([data-theme=light]) body[data-view=commission]{--pa:#c084fc;--pb:#f472b6;--pt:#3b1f66}
+:root:not([data-theme=light]) body[data-view=attendance]{--pa:#f472b6;--pb:#fb923c;--pt:#4d1a3a}
+:root:not([data-theme=light]) body[data-view=admin]{--pa:#93c5fd;--pb:#c4b5fd;--pt:#26306a}
+:root:not([data-theme=light]) body{background:radial-gradient(1100px 520px at 100% -10%,color-mix(in srgb,var(--pb) 34%,transparent),transparent 70%),radial-gradient(900px 500px at -10% 105%,rgba(236,72,153,.26),transparent 70%),radial-gradient(700px 420px at 50% 120%,rgba(34,211,238,.14),transparent 70%),var(--bg);background-attachment:fixed}
+:root:not([data-theme=light]) .card{background:linear-gradient(160deg,#221a52,#1a1340);border-color:color-mix(in srgb,var(--pa) 38%,var(--line));box-shadow:0 0 0 1px rgba(255,255,255,.03),0 10px 30px -12px color-mix(in srgb,var(--pa) 55%,transparent)}
+:root:not([data-theme=light]) section.card{border-top:3px solid var(--pa)}
+:root:not([data-theme=light]) th{background:linear-gradient(180deg,color-mix(in srgb,var(--pa) 30%,#1d1546),color-mix(in srgb,var(--pa) 16%,#1d1546));color:#fff;border-bottom-color:color-mix(in srgb,var(--pa) 40%,transparent)}
+:root:not([data-theme=light]) tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--pa) 7%,transparent)}
+:root:not([data-theme=light]) tbody tr:hover td{background:color-mix(in srgb,var(--pa) 16%,transparent)}
+:root:not([data-theme=light]) .card.fbar{background:linear-gradient(90deg,color-mix(in srgb,var(--pa) 24%,#1d1546),color-mix(in srgb,var(--pb) 20%,#1d1546))}
+:root:not([data-theme=light]) .card.fbar .in,:root:not([data-theme=light]) .in{background:#150f38;border-color:#4a3e96;color:var(--ink)}
+:root:not([data-theme=light]) .in:focus{border-color:var(--pa);box-shadow:0 0 0 3px color-mix(in srgb,var(--pa) 30%,transparent)}
+:root:not([data-theme=light]) h1{background:linear-gradient(90deg,var(--pa),var(--pb));-webkit-background-clip:text;background-clip:text;color:transparent}
+:root:not([data-theme=light]) .sub{color:var(--pa)}
+:root:not([data-theme=light]) .chip{background:#231a54;color:var(--ink);border-color:#4a3e96}
+:root:not([data-theme=light]) .chip.on{color:#140d33}
+:root:not([data-theme=light]) .btn.ghost{background:#231a54;color:var(--ink);border-color:#5546b0}
+:root:not([data-theme=light]) .empty{background:repeating-linear-gradient(135deg,transparent 0 14px,color-mix(in srgb,var(--pa) 12%,transparent) 14px 28px)}
+:root:not([data-theme=light]) .tile{box-shadow:0 8px 24px -12px rgba(0,0,0,.6)}
+:root:not([data-theme=light]) .tiles>.tile:nth-child(1){background:linear-gradient(135deg,#166534,#14532d)}
+:root:not([data-theme=light]) .tiles>.tile:nth-child(2){background:linear-gradient(135deg,#92400e,#78350f)}
+:root:not([data-theme=light]) .tiles>.tile:nth-child(3){background:linear-gradient(135deg,#1e40af,#1e3a8a)}
+:root:not([data-theme=light]) .tiles>.tile:nth-child(4){background:linear-gradient(135deg,#0369a1,#075985)}
+:root:not([data-theme=light]) .tiles>.tile:nth-child(5){background:linear-gradient(135deg,#9d174d,#831843)}
+:root:not([data-theme=light]) .tiles>.tile:nth-child(6){background:linear-gradient(135deg,#047857,#065f46)}
+:root:not([data-theme=light]) .tiles>.tile:nth-child(7){background:linear-gradient(135deg,#6d28d9,#5b21b6)}
+:root:not([data-theme=light]) .tiles>.tile:nth-child(8){background:linear-gradient(135deg,#c2410c,#9a3412)}
+:root:not([data-theme=light]) .tiles>.tile:nth-child(9){background:linear-gradient(135deg,#0e7490,#155e75)}
+:root:not([data-theme=light]) .tile span{color:rgba(255,255,255,.82)}:root:not([data-theme=light]) .tile b{color:#fff}
+:root:not([data-theme=light]) .mnav{background:#1a1340;border-top-color:#3a2f7d}
+:root:not([data-theme=light]) .dlg{background:linear-gradient(160deg,#241b58,#1a1340);border:1px solid #4a3e96}
+:root:not([data-theme=light]) .chip.on{background:linear-gradient(135deg,var(--pa),var(--pb));color:#120b30;border-color:transparent;font-weight:700}
+:root:not([data-theme=light]) .btn:not(.ghost):not(.danger):not(.hot):not([style*=background]){color:#120b30;font-weight:700;text-shadow:0 1px 0 rgba(255,255,255,.25)}
+:root:not([data-theme=light]) .btn.danger{background:#231a54;color:#fda4af;border-color:#7f1d4d}
+:root:not([data-theme=light]) #nav2 a[href="#admin"]{color:#cbd5e1}
+}
+:root[data-theme=dark]{--bg:#120b30;--card:#1d1546;--ink:#f6f4ff;--mut:#c3bcef;--line:#3a2f7d;--soft:#281e5e;--tint:#251b57;--ac2:#67e8f9}
+:root[data-theme=dark] body[data-view=students],:root[data-theme=dark] body[data-view=new],:root[data-theme=dark] body[data-view=student]{--pa:#22d3ee;--pb:#a78bfa;--pt:#183a63}
+:root[data-theme=dark] body[data-view=leads]{--pa:#fb923c;--pb:#facc15;--pt:#4a2a17}
+:root[data-theme=dark] body[data-view=accounts]{--pa:#4ade80;--pb:#2dd4bf;--pt:#12402f}
+:root[data-theme=dark] body[data-view=tasks]{--pa:#fb7185;--pb:#fbbf24;--pt:#4a1c2e}
+:root[data-theme=dark] body[data-view=commission]{--pa:#c084fc;--pb:#f472b6;--pt:#3b1f66}
+:root[data-theme=dark] body[data-view=attendance]{--pa:#f472b6;--pb:#fb923c;--pt:#4d1a3a}
+:root[data-theme=dark] body[data-view=admin]{--pa:#93c5fd;--pb:#c4b5fd;--pt:#26306a}
+:root[data-theme=dark] body{background:radial-gradient(1100px 520px at 100% -10%,color-mix(in srgb,var(--pb) 34%,transparent),transparent 70%),radial-gradient(900px 500px at -10% 105%,rgba(236,72,153,.26),transparent 70%),radial-gradient(700px 420px at 50% 120%,rgba(34,211,238,.14),transparent 70%),var(--bg);background-attachment:fixed}
+:root[data-theme=dark] .card{background:linear-gradient(160deg,#221a52,#1a1340);border-color:color-mix(in srgb,var(--pa) 38%,var(--line));box-shadow:0 0 0 1px rgba(255,255,255,.03),0 10px 30px -12px color-mix(in srgb,var(--pa) 55%,transparent)}
+:root[data-theme=dark] section.card{border-top:3px solid var(--pa)}
+:root[data-theme=dark] th{background:linear-gradient(180deg,color-mix(in srgb,var(--pa) 30%,#1d1546),color-mix(in srgb,var(--pa) 16%,#1d1546));color:#fff;border-bottom-color:color-mix(in srgb,var(--pa) 40%,transparent)}
+:root[data-theme=dark] tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--pa) 7%,transparent)}
+:root[data-theme=dark] tbody tr:hover td{background:color-mix(in srgb,var(--pa) 16%,transparent)}
+:root[data-theme=dark] .card.fbar{background:linear-gradient(90deg,color-mix(in srgb,var(--pa) 24%,#1d1546),color-mix(in srgb,var(--pb) 20%,#1d1546))}
+:root[data-theme=dark] .card.fbar .in,:root[data-theme=dark] .in{background:#150f38;border-color:#4a3e96;color:var(--ink)}
+:root[data-theme=dark] .in:focus{border-color:var(--pa);box-shadow:0 0 0 3px color-mix(in srgb,var(--pa) 30%,transparent)}
+:root[data-theme=dark] h1{background:linear-gradient(90deg,var(--pa),var(--pb));-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-theme=dark] .sub{color:var(--pa)}
+:root[data-theme=dark] .chip{background:#231a54;color:var(--ink);border-color:#4a3e96}
+:root[data-theme=dark] .chip.on{color:#140d33}
+:root[data-theme=dark] .btn.ghost{background:#231a54;color:var(--ink);border-color:#5546b0}
+:root[data-theme=dark] .empty{background:repeating-linear-gradient(135deg,transparent 0 14px,color-mix(in srgb,var(--pa) 12%,transparent) 14px 28px)}
+:root[data-theme=dark] .tile{box-shadow:0 8px 24px -12px rgba(0,0,0,.6)}
+:root[data-theme=dark] .tiles>.tile:nth-child(1){background:linear-gradient(135deg,#166534,#14532d)}
+:root[data-theme=dark] .tiles>.tile:nth-child(2){background:linear-gradient(135deg,#92400e,#78350f)}
+:root[data-theme=dark] .tiles>.tile:nth-child(3){background:linear-gradient(135deg,#1e40af,#1e3a8a)}
+:root[data-theme=dark] .tiles>.tile:nth-child(4){background:linear-gradient(135deg,#0369a1,#075985)}
+:root[data-theme=dark] .tiles>.tile:nth-child(5){background:linear-gradient(135deg,#9d174d,#831843)}
+:root[data-theme=dark] .tiles>.tile:nth-child(6){background:linear-gradient(135deg,#047857,#065f46)}
+:root[data-theme=dark] .tiles>.tile:nth-child(7){background:linear-gradient(135deg,#6d28d9,#5b21b6)}
+:root[data-theme=dark] .tiles>.tile:nth-child(8){background:linear-gradient(135deg,#c2410c,#9a3412)}
+:root[data-theme=dark] .tiles>.tile:nth-child(9){background:linear-gradient(135deg,#0e7490,#155e75)}
+:root[data-theme=dark] .tile span{color:rgba(255,255,255,.82)}:root[data-theme=dark] .tile b{color:#fff}
+:root[data-theme=dark] .mnav{background:#1a1340;border-top-color:#3a2f7d}
+:root[data-theme=dark] .dlg{background:linear-gradient(160deg,#241b58,#1a1340);border:1px solid #4a3e96}
+:root[data-theme=dark] .chip.on{background:linear-gradient(135deg,var(--pa),var(--pb));color:#120b30;border-color:transparent;font-weight:700}
+:root[data-theme=dark] .btn:not(.ghost):not(.danger):not(.hot):not([style*=background]){color:#120b30;font-weight:700;text-shadow:0 1px 0 rgba(255,255,255,.25)}
+:root[data-theme=dark] .btn.danger{background:#231a54;color:#fda4af;border-color:#7f1d4d}
+:root[data-theme=dark] #nav2 a[href="#admin"]{color:#cbd5e1}
 </style>
 </head>
 <body>
