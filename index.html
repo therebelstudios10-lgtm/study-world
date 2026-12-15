@@ -569,11 +569,11 @@ h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td'),h('td',{class:'n'},mon
 
 /* ---------- leads (Owner and Renu) ---------- */
 function leadDialog(l0){const isNew=!l0;const l=l0||{};
-modal(isNew?'Create new lead':'Edit lead',h('div',{class:'stackv'},
-h('label',{class:'fld'},'Course',h('input',{class:'in',name:'course',value:l.course||'',autocomplete:'off'})),
-h('label',{class:'fld'},'Phone number',h('input',{class:'in',type:'tel',inputmode:'tel',name:'phone',value:l.phone||'',autocomplete:'off'})),
-h('label',{class:'fld'},'Reference',h('input',{class:'in',name:'ref',value:l.ref||'',autocomplete:'off'})),
-h('label',{class:'fld',style:'flex:none'},'Notes',h('textarea',{class:'in',name:'notes',rows:4},l.notes||'')),
+modal(isNew?'Create new lead':'Edit lead',h('div',{class:'stackv',style:'gap:10px'},
+h('label',{class:'fld',style:'flex:none'},'Course',h('input',{class:'in',name:'course',value:l.course||'',autocomplete:'off'})),
+h('label',{class:'fld',style:'flex:none'},'Phone number',h('input',{class:'in',type:'tel',inputmode:'tel',name:'phone',value:l.phone||'',autocomplete:'off'})),
+h('label',{class:'fld',style:'flex:none'},'Reference',h('input',{class:'in',name:'ref',value:l.ref||'',autocomplete:'off'})),
+h('label',{class:'fld',style:'flex:none'},'Notes',h('textarea',{class:'in',name:'notes',rows:3},l.notes||'')),
 !isNew?h('button',{type:'button',class:'btn danger sm',style:'align-self:flex-start',onclick:()=>{document.getElementById('modal').innerHTML='';confirmBox('Delete this lead?','Delete',()=>{delete S.leads[l.id];write('leads/'+l.id,r=>r.delete());render(true);toast('Lead deleted')})}},'Delete lead'):null),
 form=>{const g=n=>fv(form,n).trim();const d={course:g('course'),phone:g('phone'),ref:g('ref'),notes:g('notes')};if(!d.course&&!d.phone&&!d.ref&&!d.notes){toast('Fill in at least one box.');return false}
 const now=new Date().toISOString();const id=isNew?uid()+Math.random().toString(36).slice(2,5):l.id;const rec={...(isNew?{createdAt:now,by:S.me}:l),...d,id,updatedAt:now,updatedBy:S.me};S.leads[id]=rec;write('leads/'+id,r=>r.set(rec));render(true);toast(isNew?'Lead created':'Saved')},isNew?'Create lead':'Save')}
