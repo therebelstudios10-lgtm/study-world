@@ -615,17 +615,18 @@ function taskDialog(t,kind){t=t||{};if(t.id&&!isOwner()){toast('Only the owner c
 const sts=[...new Set([...taskSts(kind),...(t.status?[t.status]:[])])];const cur=t.id?tStatus(t):(sts.find(x=>!isClosed(x))||sts[0]);
 const dd=(t.due||'').split('T');
 modal(t.id?(isRem?'Edit reminder':'Edit task'):(isRem?'Add reminder':'Add task'),h('div',{class:'stackv'},h('label',{class:'fld',style:'flex:none'},isRem?'Reminder':'Task',h('input',{class:'in',name:'title',required:true,value:t.title||''})),h('div',{class:'grid2'},
-h('label',{class:'fld'},'For',h('select',{class:'in',name:'who'},['Owner','Renu','Both'].map(x=>h('option',{selected:(t.who||'Both')===x},x)))),
+h('label',{class:'fld'},'Assigned to',h('select',{class:'in',name:'who'},[['Owner','Owner'],['Renu','Renu'],['Prince','Prince'],['Both','Owner & Renu']].map(([k,l])=>h('option',{value:k,selected:(t.who||'Both')===k},l)))),
 h('label',{class:'fld'},'Status',h('select',{class:'in',name:'status'},sts.map(x=>h('option',{value:x,selected:cur===x},x)))),
 isRem?h('label',{class:'fld'},'Date',h('input',{class:'in',type:'date',name:'dueDate',value:dd[0]||today()})):null,isRem?h('div',{class:'fld'},'Time',timePick('dueTime',dd[1]||'10:00')):null,
 h('label',{class:'fld'},'Student (optional)',h('select',{class:'in',name:'studentId'},h('option',{value:''},'—'),studs.map(([id,s])=>h('option',{value:id,selected:t.studentId===id},s.name))))),
 t.id?h('button',{type:'button',class:'btn danger sm',style:'align-self:flex-start',onclick:()=>{document.getElementById('modal').innerHTML='';confirmBox('Delete this '+(isRem?'reminder':'task')+'?','Delete',()=>{delete S.tasks[t.id];write('tasks/'+t.id,r=>r.delete());render(true)})}},'Delete '+(isRem?'reminder':'task')):null),
 form=>{const id=t.id||uid();const st=fv(form,'status');const tm=isRem?(readTime(form,'dueTime')||'09:00'):'';const dueL=isRem?(fv(form,'dueDate')||today())+'T'+tm:'';const rec={title:fv(form,'title'),kind,who:fv(form,'who'),due:dueL,dueAt:dueL?new Date(dueL).toISOString():'',studentId:fv(form,'studentId'),status:st,done:isClosed(st),closedAt:isClosed(st)?(t.closedAt||new Date().toISOString()):'',by:t.by||S.me,createdAt:t.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString(),updatedBy:S.me};if(!rec.title)return false;rec.business=rec.studentId&&S.students[rec.studentId]?bizOf(S.students[rec.studentId]):(t.business||S.business);S.tasks[id]=rec;write('tasks/'+id,r=>r.set(rec));render(true);toast(t.id?'Saved':(isRem?'Reminder added':'Task added'))},t.id?'Save':(isRem?'Add reminder':'Add task'))}
 function taskRow(id,t,col){const s=S.students[t.studentId];const k=tKind(t);const st=tStatus(t);const sts=[...new Set([...taskSts(k),st])];const closed=isClosed(st);const tm=(t.due||'').split('T');
-return h('div',{class:'task',style:'flex-wrap:wrap'},h('div',{style:'flex:1 1 200px;min-width:0'},h('a',{style:'font-weight:600;color:var(--ink);'+(closed?'text-decoration:line-through;color:var(--mut)':''),onclick:()=>taskDialog({id,...t})},t.title),h('div',{class:'note'},[s?s.name:'',t.by?'added by '+t.by:''].filter(Boolean).join(' · '))),
+return h('div',{class:'task',style:'flex-wrap:wrap'},h('div',{style:'flex:1 1 200px;min-width:0'},h('a',{style:'font-weight:600;color:var(--ink);'+(closed?'text-decoration:line-through;color:var(--mut)':''),onclick:()=>taskDialog({id,...t})},t.title),h('div',{class:'note'},[t.who?'Assigned to '+whoL(t.who):'',s?s.name:'',t.by?'added by '+t.by:''].filter(Boolean).join(' · '))),
 k==='reminder'&&t.due?h('span',{style:'font-size:13px;font-weight:600;white-space:nowrap;color:'+(col||'var(--ink)')},fdate(tm[0])+(tm[1]?' '+fmtTime(tm[1]):'')):null,
 h('select',{class:'in',style:'width:auto;min-height:36px;padding:4px 8px;font-size:13px','aria-label':'Status',onchange:e=>setTaskStatus(id,t,e.target.value)},sts.map(x=>h('option',{value:x,selected:x===st},x))),
-h('span',{class:'pill '+(t.who==='Renu'?'s2':t.who==='Both'?'s4':'s1')},t.who))}
+h('span',{class:'pill '+(t.who==='Renu'?'s2':t.who==='Both'?'s4':t.who==='Prince'?'s3':'s1')},whoL(t.who)))}
+const whoL=w=>w==='Both'?'Owner & Renu':(w||'');
 function taskList(entries,compact){const now=nowLocal(),end=today()+'T23:59';const box=h('div',{class:'stackv'});
 const tasks=entries.filter(([,t])=>tKind(t)==='task'),rems=entries.filter(([,t])=>tKind(t)==='reminder');
 const sec=(title,col,items,empty)=>h('section',{class:'card',style:'overflow:hidden;border-top-color:'+col},h('h2',{style:'padding:13px 18px;font-size:15px;color:'+col},title+' · '+items.length),items.length?items.map(([id,t])=>taskRow(id,t,col)):h('div',{class:'note',style:'padding:0 18px 14px'},empty));
@@ -639,9 +640,9 @@ for(const [name,col,test] of groups){const items=op.filter(([,t])=>test(t));if(!
 if(!any)box.append(h('div',{class:'card empty'},compact?'No reminders for this student.':'No upcoming reminders.'));
 const closedR=sorted.filter(([,t])=>isClosed(tStatus(t))&&recentClosed(t)).reverse();if(closedR.length)box.append(sec('Done / closed','var(--mut)',closedR,''));
 return box}
-function vTasks(v){v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Shared between Owner and Renu'),h('h1',null,'Tasks & Reminders')),h('div',{class:'rowf'},h('button',{class:'btn',onclick:()=>taskDialog(null,'task')},'+ Add task'),h('button',{class:'btn',style:'background:linear-gradient(135deg,#0e7490,#6366f1)',onclick:()=>taskDialog(null,'reminder')},'+ Add reminder'))));
-const chips=h('div',{class:'chips'});for(const f of ['All','Mine','Renu’s','Owner’s'])chips.append(h('button',{class:'chip'+(S.tf===f?' on':''),onclick:()=>{S.tf=f;render(true)}},f));v.append(chips);
-const ok=t=>S.tf==='Mine'?(t.who===S.me||t.who==='Both'):S.tf==='Renu’s'?(t.who==='Renu'||t.who==='Both'):S.tf==='Owner’s'?(t.who==='Owner'||t.who==='Both'):true;
+function vTasks(v){v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Shared between Owner, Renu and Prince'),h('h1',null,'Tasks & Reminders')),h('div',{class:'rowf'},h('button',{class:'btn',onclick:()=>taskDialog(null,'task')},'+ Add task'),h('button',{class:'btn',style:'background:linear-gradient(135deg,#0e7490,#6366f1)',onclick:()=>taskDialog(null,'reminder')},'+ Add reminder'))));
+const chips=h('div',{class:'chips'});for(const f of ['All','Mine','Renu’s','Owner’s','Prince’s'])chips.append(h('button',{class:'chip'+(S.tf===f?' on':''),onclick:()=>{S.tf=f;render(true)}},f));v.append(chips);
+const ok=t=>S.tf==='Mine'?(t.who===S.me||t.who==='Both'):S.tf==='Renu’s'?(t.who==='Renu'||t.who==='Both'):S.tf==='Owner’s'?(t.who==='Owner'||t.who==='Both'):S.tf==='Prince’s'?t.who==='Prince':true;
 v.append(taskList(Object.entries(S.tasks).filter(([,t])=>linkedIn(t)&&ok(t))))}
 
 /* ---------- countries (offshore) ---------- */
@@ -651,7 +652,7 @@ v.append(h('div',{class:'ctry'},list.map((c,i)=>h('div',{class:'card pad stackv'
 v.append(h('div',{class:'card pad note',style:'margin-top:16px'},'Phase 2 adds offshore students for each country, with the same status tracking, accounts and tasks as Onshore, plus offshore steps such as GS/GTE and visa lodged.'))}
 
 /* ---------- commission claims (owner only) ---------- */
-const DEF_COMM_ST=['Invoice raised','Pending','Partly received','Received'];
+const DEF_COMM_ST=['Pending (Overdue)','Revised Invoice Sent','Partly received','Invoice raised','Received'];
 const commSt=()=>S.settings.commStatuses&&S.settings.commStatuses.length?S.settings.commStatuses:DEF_COMM_ST;
 const fdt=iso=>{if(!iso)return '';const d=new Date(iso);return d.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})};
 function commDialog(c0){const isNew=!c0;const c=c0||{date:today(),status:commSt()[0]};const insts=[...new Set([...(S.settings.colleges||[]),...(c.institute?[c.institute]:[])])].sort((a,b)=>a.localeCompare(b));const sts=[...new Set([...commSt(),...(c.status?[c.status]:[])])];
@@ -666,16 +667,17 @@ const now=new Date().toISOString();const n={...c,id:c.id||uid(),date:g('date'),i
 const ch=[];if(isNew)ch.push('created it ('+money(n.amount)+', '+n.status+')');else{if(c.status!==n.status)ch.push('changed status from '+(c.status||'—')+' to '+n.status);if(num(c.amount)!==n.amount)ch.push('changed amount from '+money(num(c.amount))+' to '+money(n.amount));if((c.invoice||'')!==n.invoice)ch.push('changed invoice number from '+(c.invoice||'—')+' to '+(n.invoice||'—'));if((c.institute||'')!==n.institute)ch.push('changed institute from '+(c.institute||'—')+' to '+n.institute);if((c.date||'')!==n.date)ch.push('changed date from '+(fdate(c.date)||'—')+' to '+(fdate(n.date)||'—'))}
 if(!ch.length){toast('No changes');return}n.log=[...(c.log||[]),...ch.map(m=>({t:now,by:S.me,m}))].slice(-100);
 if(!n.business)n.business=S.business;S.commissions[n.id]=n;write('commissions/'+n.id,r=>r.set(n));render(true);toast('Saved')},isNew?'Add':'Save')}
-function vComm(v){const all=Object.values(S.commissions).filter(inBiz).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+function vComm(v){const ord=[...DEF_COMM_ST,...commSt()],rk=x=>{const i=ord.indexOf(x);return i<0?ord.length:i};const all=Object.values(S.commissions).filter(inBiz).sort((a,b)=>rk(a.status)-rk(b.status)||(b.date||'').localeCompare(a.date||''));
 v.append(h('div',{class:'top'},h('div',null,h('div',{class:'sub'},'Commission invoices to institutes · owner only'),h('h1',null,'Commission')),h('button',{class:'btn',onclick:()=>commDialog()},'+ New commission')));
-const sts=[...new Set([...commSt(),...all.map(c=>c.status).filter(Boolean)])];const F=S.cf||(S.cf={st:'All',inst:'',q:''});
+const sts=[...new Set([...DEF_COMM_ST.filter(x=>commSt().includes(x)),...commSt(),...all.map(c=>c.status).filter(Boolean)])];const F=S.cf||(S.cf={st:'All',inst:'',q:''});
 const fbar=h('div',{class:'card fbar',style:'display:flex;flex-wrap:wrap;gap:10px;padding:12px;margin-bottom:14px'},h('select',{class:'in',style:'flex:1 1 170px;width:auto','aria-label':'Status',onchange:e=>{F.st=e.target.value;render(true)}},['All',...sts].map(x=>h('option',{value:x,selected:F.st===x},x==='All'?'Status: All ('+all.length+')':x+' ('+all.filter(c=>c.status===x).length+')'))),
 h('select',{class:'in',style:'flex:1 1 200px;width:auto','aria-label':'Institute',onchange:e=>{F.inst=e.target.value;render(true)}},h('option',{value:''},'Institute: All'),[...new Set(all.map(c=>c.institute).filter(Boolean))].sort().map(x=>h('option',{value:x,selected:F.inst===x},x))),
 h('input',{class:'in',style:'flex:2 1 200px;width:auto',placeholder:'Search invoice number…','aria-label':'Search invoice',value:F.q,oninput:e=>{F.q=e.target.value;clearTimeout(F.t);F.t=setTimeout(()=>render(true),250)}}));
 v.append(fbar);
 const rows=all.filter(c=>(F.st==='All'||c.status===F.st)&&(!F.inst||c.institute===F.inst)&&(!F.q||String(c.invoice||'').toLowerCase().includes(F.q.toLowerCase())));
 const tot=rows.reduce((a,c)=>a+num(c.amount),0);
-v.append(h('div',{class:'tiles',style:'margin-bottom:16px'},h('div',{class:'card tile'},h('span',null,'Total shown'),h('b',null,money(tot))),...sts.filter(x=>rows.some(c=>c.status===x)).slice(0,5).map((x,i)=>h('div',{class:'card tile'},h('span',null,x),h('b',null,money(rows.filter(c=>c.status===x).reduce((a,c)=>a+num(c.amount),0)))))));
+const base=all.filter(c=>(!F.inst||c.institute===F.inst)&&(!F.q||String(c.invoice||'').toLowerCase().includes(F.q.toLowerCase())));const pick=k=>{F.st=F.st===k&&k!=='All'?'All':k;render(true)};const tsty=k=>'cursor:pointer;'+(F.st===k?'outline:3px solid var(--pa);outline-offset:2px;transform:translateY(-2px)':'');
+v.append(h('div',{class:'tiles',style:'margin-bottom:16px'},h('div',{class:'card tile',role:'button',tabindex:'0',title:'Show all',style:tsty('All'),onclick:()=>pick('All')},h('span',null,'Total'+(F.st==='All'?' shown':'')),h('b',null,money(base.reduce((a,c)=>a+num(c.amount),0)))),...sts.filter(x=>base.some(c=>c.status===x)).slice(0,6).map(x=>h('div',{class:'card tile',role:'button',tabindex:'0',title:'Show '+x,style:tsty(x),onclick:()=>pick(x)},h('span',null,x+' \u00b7 '+base.filter(c=>c.status===x).length),h('b',null,money(base.filter(c=>c.status===x).reduce((a,c)=>a+num(c.amount),0)))))));
 if(!rows.length){v.append(h('div',{class:'card empty'},all.length?'No entries match these filters.':'No commission entries yet. Add one with “+ New commission”.'));return}
 const pill=st=>h('span',{class:'pill s'+(Math.max(0,sts.indexOf(st))%6)},st||'—');
 v.append(h('div',{class:'card scroll'},h('table',{class:'stack'},h('thead',null,h('tr',null,h('th',null,'Date'),h('th',null,'Institute'),h('th',null,'Invoice number'),h('th',{class:'n'},'Amount'),h('th',null,'Status'),h('th',null,'Last updated'),h('th',null,''))),
