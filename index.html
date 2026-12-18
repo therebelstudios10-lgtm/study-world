@@ -784,7 +784,7 @@ const cbCol=n=>n>0?'color:#16a34a;font-weight:700':n<0?'color:#dc2626;font-weigh
 const cbAll=()=>Object.values(S.cashbook||{}).filter(e=>(e.business||'onshore')==='onshore');
 const cbAmt=e=>(e.type==='out'?-1:1)*num(e.amount);
 const cbSort=(a,b)=>(a.date||'').localeCompare(b.date||'')||(a.createdAt||'').localeCompare(b.createdAt||'');
-function cbDialog(e0,preName){const isNew=!e0;const e=e0||{date:today(),type:'in',account:cbAccts()[0],name:preName||''};
+function cbDialog(e0,preName){const isNew=!e0;const e=e0||{date:today(),type:'out',account:cbAccts()[0],name:preName||''};
 const names=[...new Set([...cbNames(),...(e.name?[e.name]:[])])].sort((a,b)=>a.localeCompare(b));const accts=[...new Set([...cbAccts(),...(e.account?[e.account]:[])])];
 const nw=h('input',{class:'in',name:'nameNew',placeholder:'New name',style:'display:none;margin-top:6px'});
 const logBox=!isNew&&(e.log||[]).length?h('div',{class:'stackv',style:'gap:6px;max-height:200px;overflow:auto;border-top:1px solid var(--line);padding-top:10px'},h('b',{style:'font-size:13px'},'Update log'),(e.log||[]).slice().reverse().map(l=>h('div',{style:'font-size:13px'},h('b',null,l.by),' '+l.m,h('div',{class:'note',style:'font-size:12px'},fdt(l.t))))):null;
