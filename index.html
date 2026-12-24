@@ -829,8 +829,9 @@ h('tbody',null,rows.map(({e,run})=>h('tr',null,h('td',{class:'nw'},fdate(e.date)
 h('tr',{class:'tot'},h('td',null,'Total'),h('td'),h('td',{class:'n'},cbm(rin)),h('td',{class:'n'},cbm(rout)),h('td',{class:'n',style:cbCol(rin-rout)},cbSign(rin-rout)),h('td'),h('td'))))))}
 
 /* ---------- invoice attachments (private storage) ---------- */
+const attOpen=async f=>{const w=window.open('','_blank');try{const {data,error}=await sb.storage.from('invoices').createSignedUrl(f.path,600);if(error)throw error;if(w)w.location=data.signedUrl;else location.href=data.signedUrl}catch(e){if(w)w.close();toast('Could not open the file.');console.error(e)}};
 function attBox(files,folder){const keep=(files||[]).slice(),pend=[],gone=[];const list=h('div',{class:'stackv',style:'gap:6px'});
-const viewF=async f=>{const w=window.open('','_blank');try{const {data,error}=await sb.storage.from('invoices').createSignedUrl(f.path,600);if(error)throw error;if(w)w.location=data.signedUrl;else location.href=data.signedUrl}catch(e){if(w)w.close();toast('Could not open the file.');console.error(e)}};
+const viewF=attOpen;
 const row=(f,isP)=>h('div',{style:'display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap'},h('span',{style:'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},(/^image\//.test(f.type||'')?'\ud83d\uddbc\ufe0f ':'\ud83d\udcc4 ')+f.name+(isP?' (will upload on save)':'')),
 !isP?h('button',{type:'button',class:'btn ghost sm',onclick:()=>viewF(f)},'View'):null,h('button',{type:'button',class:'btn ghost sm',onclick:()=>{if(isP)pend.splice(pend.indexOf(f),1);else{keep.splice(keep.indexOf(f),1);gone.push(f.path)}draw()}},'Remove'));
 const draw=()=>{list.innerHTML='';for(const f of keep)list.append(row(f,false));for(const p of pend)list.append(row(p,true))};
@@ -844,7 +845,7 @@ for(const p of pend){try{const b=await shrink(p.file);const nm=(b.name||p.name).
 if(gone.length)sb.storage.from('invoices').remove(gone).catch(()=>{});if(bad)toast(bad+' file'+(bad>1?'s':'')+' could not be uploaded. Try again.');return out};
 return{el,save,changed:()=>pend.length>0||gone.length>0}}
 const attDel=files=>{const ps=(files||[]).map(f=>f.path);if(ps.length)sb.storage.from('invoices').remove(ps).catch(()=>{})};
-const attTag=files=>files&&files.length?h('span',{class:'pill s5',style:'margin-left:6px;font-size:11px'},'\ud83d\udcce '+files.length):null;
+const attTag=files=>files&&files.length?h('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px'},files.map((f,i)=>h('a',{class:'pill s5',style:'font-size:12px;cursor:pointer;text-decoration:none',title:'Open '+f.name,onclick:ev=>{ev.stopPropagation();attOpen(f)}},(/^image\//.test(f.type||'')?'\ud83d\uddbc\ufe0f ':'\ud83d\udcc4 ')+(files.length>1?'Invoice '+(i+1):'View invoice')))):null;
 
 /* ---------- GST (owner only) ---------- */
 const gstAccts=()=>S.settings.gstAccts||[];
